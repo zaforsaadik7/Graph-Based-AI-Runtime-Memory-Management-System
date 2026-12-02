@@ -106,7 +106,6 @@ class SourceIntakeService:
                             "idempotency key was already used for a different source request"
                         )
                     self._verify_existing_source(existing)
-                    self.source_store.clear_orphan_marker(payload_ref)
                     return existing
             with self.source_store.object_lock(payload_ref):
                 existing = self.repository.get_receipt(intake_id)
@@ -116,7 +115,6 @@ class SourceIntakeService:
                             "idempotency key was already used for a different source request"
                         )
                     self._verify_existing_source(existing)
-                    self.source_store.clear_orphan_marker(payload_ref)
                     return existing
 
                 stored = self.source_store.publish(staged)
@@ -155,7 +153,6 @@ class SourceIntakeService:
                     )
                 if result.source_id != source.source_id:
                     raise IntakeIntegrityError("intake receipt points to a different source")
-                self.source_store.clear_orphan_marker(stored.payload_ref)
                 return result
         finally:
             if staged is not None:
