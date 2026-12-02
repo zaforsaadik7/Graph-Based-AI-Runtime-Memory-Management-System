@@ -22,6 +22,8 @@ This repository is the canonical, version-controlled project record for the curr
 
 The active module contracts and completion reports are kept under `docs/implementation/modules/`. M1 runtime setup, M2 core contracts, M3 record schemas/registries, and M4 storage layout/migrations are complete. M5 durable source intake is next.
 
+The M4 completeness audit is available at [`docs/implementation/audits/M4-completeness-audit.md`](docs/implementation/audits/M4-completeness-audit.md). It is a draft for review and does not itself change the M4 implementation or canonical completion status.
+
 The numbered `08`–`41` documents contain the detailed scenario, data, storage, API, retrieval, lifecycle, security, TERRA, observability, and evaluation decisions. The `data/prototype_corpus/` directory contains the approved synthetic regression fixtures; its gold labels still require adjudication before scoring.
 
 `43_audit_file_manifest.csv` is the frozen file/hash record from the completed planning audit, not a live inventory of this Git repository. Repository setup intentionally excludes selected historical/local artifacts and adds the implementation handoff; do not interpret those expected differences as a failed current-project integrity check.
