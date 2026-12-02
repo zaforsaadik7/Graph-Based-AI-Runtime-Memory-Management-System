@@ -51,7 +51,7 @@ The audit found and fixed two implementation gaps and one stale status statement
 1. The runtime path guard originally checked only the `prototype/` folder, while its documented rule said it checked the whole repository. It now checks the repository root itself and all descendants for each runtime path. Regression tests cover eight root/nested-path rejections, valid external paths, and two data/log overlap rejections.
 2. Pydantic's frozen models did not by themselves freeze nested dictionaries and lists. Contract models now recursively freeze nested JSON while serializing back to ordinary JSON arrays and objects. Tests cover nested payload, provenance, and source-metadata mutation attempts and a JSON round trip.
 
-The M1 record also had an outdated sentence saying M2 could begin; it now says M2 is complete and M3 is next. The current implementation and status records agree.
+At the time of this audit, the M1 record was corrected to say M2 was complete and M3 was next. M3 has since been completed; the current module status is maintained in the root README and implementation plan.
 
 ## Verification result
 
