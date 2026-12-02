@@ -17,7 +17,8 @@ This repository is the canonical, version-controlled project record for the curr
 2. [`07_prototype_readiness_decision_log.md`](07_prototype_readiness_decision_log.md) — approved decisions, open implementation choices, and status boundaries.
 3. [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md) — consolidated implementation handoff, audit corrections, remaining choices, and proposed build sequence; currently awaiting user review.
 4. [`47_prototype_implementation_working_rules.md`](47_prototype_implementation_working_rules.md) — rules governing the plan, implementation, checks, reporting, repository hygiene, and future user-added rules.
-5. [`42_cross_plan_audit_register.md`](42_cross_plan_audit_register.md) and [`45_phase6_consistency_review.md`](45_phase6_consistency_review.md) — audit scope and closure.
+5. [`48_prototype_implementation_plan.md`](48_prototype_implementation_plan.md) — module-by-module implementation proposal, checks, schedule boundary, and approval gates.
+6. [`42_cross_plan_audit_register.md`](42_cross_plan_audit_register.md) and [`45_phase6_consistency_review.md`](45_phase6_consistency_review.md) — audit scope and closure.
 
 The numbered `08`–`41` documents contain the detailed scenario, data, storage, API, retrieval, lifecycle, security, TERRA, observability, and evaluation decisions. The `data/prototype_corpus/` directory contains the approved synthetic regression fixtures; its gold labels still require adjudication before scoring.
 
