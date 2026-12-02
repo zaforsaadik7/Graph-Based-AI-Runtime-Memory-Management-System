@@ -37,6 +37,8 @@ from memory_service.core.neo4j_storage import (
     event_role_link_properties,
     evidence_link_from_record,
     evidence_link_properties,
+    memory_graph_from_properties,
+    memory_graph_properties,
     memory_history_link_properties,
     processing_output_link_properties,
     registry_snapshot_from_properties,
@@ -115,6 +117,15 @@ def _entity(entity_id: str, *, graph_id="graph-1", scope_id="scope-1"):
 
 
 def test_entity_and_typed_value_codecs_round_trip_without_losing_scope_or_source_text():
+    graph = MemoryGraphNode(
+        graph_id="graph-1",
+        scope_id="scope-1",
+        topic_key="topic",
+        lifecycle_state=LifecycleState.ACTIVE,
+        directory_generation=2,
+    )
+    assert memory_graph_from_properties(memory_graph_properties(graph)) == graph
+
     entity = _entity("entity-1")
     assert entity_node_from_properties(entity_node_properties(entity)) == entity
 
