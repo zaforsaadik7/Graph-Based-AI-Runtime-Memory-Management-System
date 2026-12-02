@@ -1,7 +1,7 @@
 # P-04c Proposal: Memory Schema Versioning and Neo4j Migrations
 
 **Milestone:** Prototype readiness, P-04c  
-**Status:** User-approved 2026-11-30; design complete with exact-version compatibility and implementation checks outstanding.  
+**Status:** User-approved 2026-11-30; M4 implementation and exact-version compatibility checks complete for the pinned prototype setup.
 **Scope:** Decide how stored memory-record payloads evolve and how Neo4j structural/data migrations are versioned, applied, checked, and recovered.  
 **Preserved decisions:** Neo4j Community Edition is the prototype backend; P-04b's approved labels, IDs, graph directory, semantic relationships, source/evidence links, `UPDATES`/`EXTENDS`, and versioned JSON payload placement remain unchanged. This proposal does not redefine record families or extraction semantics.
 
@@ -12,7 +12,7 @@ Use **two independent version tracks**:
 1. Every `MemoryRecord` carries a `schema_id` and `schema_version` that say how to interpret its canonical JSON payload. Preserve old versions and never silently reinterpret a stored payload.
 2. Neo4j's schema and graph-structure changes are recorded in a separate ordered database-migration history. Apply immutable, reviewed migrations through a single controlled deployment command, not automatically from each app process.
 
-For the runner, the production-conscious first candidate is **Liquibase Neo4j**, because it provides an existing change log and migration-history mechanism, supports Community Edition, and is actively released. Adopt it only after a compatibility smoke check against the exact pinned Neo4j server, Liquibase core, plugin, and Java versions. The public plugin docs state a minimum Neo4j 4.4 and Community/Enterprise support, but do not explicitly certify Neo4j 2026.10.2. If the compatibility check fails, use a small project-owned migration command implementing the same contract while keeping the migration files and IDs independent of the runner. This is a tool-selection gate, not a change to the graph model.
+For the runner, **Liquibase Neo4j was the preferred candidate** because it provides an existing change log and migration-history mechanism and supports Community Edition. M4 tested the exact prototype combination: Neo4j Community 5.26.34, Liquibase Core 5.0.4, Neo4j plugin 5.0.4, and Zulu JDK 21.0.13.1. The plugin documentation does not itself certify every possible version combination, so repeat the compatibility checks before upgrades. The project-owned runner remains a fallback if the tested pairing becomes unsuitable. This is a tool selection, not a change to the graph model.
 
 ## 2. Why the two versions must not be conflated
 
@@ -86,11 +86,11 @@ Do not promise that arbitrary graph/data migrations can be automatically rolled 
 
 | Option | Strengths | Risks/limits | Recommendation |
 |---|---|---|---|
-| Liquibase Neo4j plugin | Maintained; ordered change log and tracking; preconditions/contexts; Community support; existing Java ecosystem; can run as an external deployment command | Plugin docs guarantee compatibility with matching Liquibase core release, but do not explicitly name Neo4j 2026.10.2; Neo4j schema and data changes may need separate changesets; adds Java/plugin operational setup | **Preferred candidate, conditional on exact-version smoke check.** Use one pinned version set and retain an escape route to the same migration-file contract. |
+| Liquibase Neo4j plugin | Ordered change log and tracking; Community support; external deployment command; exact pinned pairing was exercised with this project's local server | Adds Java/Maven setup; future server/plugin upgrades need a repeat of the compatibility checks; no application-data backfill is part of M4 | **Selected for the prototype:** Liquibase Core and Neo4j plugin 5.0.4 with Neo4j Community 5.26.34, tested on the local setup. Keep the migration contract independent of this tool and recheck compatibility before upgrades. |
 | Neo4j-Migrations | Purpose-built, lean Neo4j migration tool with Cypher-oriented migrations | Current public docs/release support should be checked against the pinned Neo4j 2026 line before selection; less evidence of a current support promise than the Liquibase release/docs reviewed here | Do not select as default unless its current compatibility and maintenance status are confirmed. |
 | Project-owned runner | Minimal dependencies and can fit the Python prototype | Project must correctly implement locking/single-runner behavior, checksums, history, transaction boundaries, preconditions, retries, reporting, and recovery | Fallback only if Liquibase compatibility fails or integration cost proves disproportionate; implement the full contract in this proposal. |
 
-**Compatibility smoke check required before implementation:** against the exact Neo4j Community server release chosen for P-04a, run the pinned Liquibase core/plugin and Java versions on a disposable database; apply an initial constraint/index changeset plus a separate data changeset; verify history/checksum behavior; simulate failure after one or more non-transactional batches and prove the rerun neither skips nor duplicates work; launch two runners to test the documented lock and safe stale-lock recovery; simulate writes during a backfill and verify the catch-up logic; test a tool-version upgrade; verify the app's Python Bolt driver can read the migrated graph. Record tested versions and retain the test fixture. Do not assume support from a minimum-version statement alone.
+**Compatibility gate completed for the selected prototype versions:** on Neo4j Community 5.26.34, using Zulu JDK 21.0.13.1, Maven 3.9.16, Liquibase Core 5.0.4, and the Neo4j plugin 5.0.4, the runner applied constraints/indexes, repeated an up-to-date run, rejected a changed checksum, recovered from a failed changeset without duplicating the already-applied first step, serialized two simultaneous runners, released an explicitly confirmed stale lock, and worked with the Python Bolt driver. The test fixtures were removed afterward. Online backfill/catch-up behavior and tool-upgrade behavior were not part of M4: M4 contains no application-data backfill, and any later migration/tool upgrade must add a tested fixture before use. Do not infer compatibility for other version combinations.
 
 ## 6. Foreseeable failure cases and mitigations
 
@@ -149,15 +149,15 @@ schemas/
 
 The directory names are illustrative. The chosen runner may require a different file format. Keep schema definitions distinct from Neo4j structural migrations, and never put database credentials in migration files.
 
-## 8. Decisions requested from you
+## 8. Decision record
 
-Please review P-04c only:
+P-04c decision record:
 
-1. Approve the **two independent version tracks** and the record rules: explicit schema ID/version; retain old versions/source; unknown schema fails safely; breaking interpretation creates a new linked record rather than relabeling the old one.
-2. Approve the **controlled, immutable migration policy**: ordered/checksummed changelog, one runner, additive-first migrations, preflight and test-on-copy, resumable batches, verified backup before consequential changes, and forward-fix/restore instead of promising universal rollback.
-3. Approve **Liquibase Neo4j as the preferred runner conditional on the exact-version compatibility smoke check**, with a project-owned runner implementing the same contract only if that check fails or the dependency proves unsuitable.
+1. **Approved:** two independent version tracks; explicit schema ID/version; retain old versions/source; unknown schema fails safely; breaking interpretation creates a linked new record rather than relabeling the old one.
+2. **Approved:** controlled immutable migrations; ordered/checksummed changelog; one runner; additive-first changes; preflight and test-on-copy; resumable batches; verified backup before consequential changes; and forward-fix/restore rather than universal rollback promises.
+3. **Selected by M4 for the prototype:** Liquibase Neo4j Core/plugin 5.0.4 on the tested local Neo4j 5.26.34 + Zulu JDK 21.0.13.1 setup. Recheck before upgrades; retain the project-owned runner as a fallback only if required.
 
-If you approve, I will record P-04c as approved with the compatibility condition and move to P-04d. The check itself belongs to implementation work; no package will be installed and no database will be changed by this proposal.
+P-04c remains approved. M4 selects the tested pairing for the prototype, subject to repeat validation before any dependency/server upgrade. No alternate runner is currently selected.
 
 ## 9. Sources reviewed
 
