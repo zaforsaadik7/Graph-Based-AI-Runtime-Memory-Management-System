@@ -20,6 +20,7 @@ EXPECTED_CONSTRAINTS = {
     "registry_snapshot_id_unique",
     "registry_change_id_unique",
     "typed_value_id_unique",
+    "intake_receipt_id_unique",
 }
 EXPECTED_INDEXES = {
     "memory_graph_scope_lifecycle",
@@ -31,11 +32,13 @@ EXPECTED_INDEXES = {
     "registry_kind_version",
     "registry_change_time",
     "entity_graph_name",
+    "intake_scope_status_received",
 }
 EXPECTED_CHANGESETS = [
     "m4-001-identity-constraints",
     "m4-002-routing-and-state-indexes",
     "m4-003-typed-values-and-graph-local-entities",
+    "m5-001-durable-intake-receipts",
 ]
 APPLICATION_LABELS = [
     "MemoryGraph",
@@ -47,6 +50,7 @@ APPLICATION_LABELS = [
     "RegistrySnapshot",
     "RegistryChange",
     "TypedValue",
+    "IntakeReceipt",
 ]
 
 
