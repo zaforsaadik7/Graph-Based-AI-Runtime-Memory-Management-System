@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>research.graphmemory</groupId>
+  <artifactId>memory-graph-migrations</artifactId>
+  <version>1.0.0</version>
+  <name>Graph memory Neo4j migrations</name>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.liquibase</groupId>
+        <artifactId>liquibase-maven-plugin</artifactId>
+        <version>5.0.4</version>
+        <configuration>
+          <changeLogFile>changelog.xml</changeLogFile>
+          <searchPath>${project.basedir}</searchPath>
+          <url>${env.MIGRATION_DB_URL}</url>
+          <username>${env.NEO4J_USERNAME}</username>
+          <password>${env.NEO4J_PASSWORD}</password>
+        </configuration>
+        <dependencies>
+          <dependency>
+            <groupId>org.liquibase.ext</groupId>
+            <artifactId>liquibase-neo4j</artifactId>
+            <version>5.0.4</version>
+          </dependency>
+          <dependency>
+            <groupId>org.liquibase</groupId>
+            <artifactId>liquibase-core</artifactId>
+            <version>5.0.4</version>
+          </dependency>
+        </dependencies>
+      </plugin>
+    </plugins>
+  </build>
+</project>
