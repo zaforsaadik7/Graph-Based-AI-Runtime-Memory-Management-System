@@ -13,11 +13,12 @@ Read each operational flow from top to bottom. The four diagrams together cover 
 flowchart TD
   W1["1. Conversation turns, uploads, tool/API records,<br/>and other permitted source inputs; domain-general"]
   W2["2. Shared memory API<br/>authorized user / agent / workspace scope"]
-  W3["3. Preserve original as shared SourceItem envelope<br/>payload/reference, scope, provenance, media type,<br/>receipt time and source/revision links<br/>[Zep / Graphiti]"]
-  W3A["3a. Validate intake and record declared type;<br/>keep original source authoritative"]
-  W3B{"3b. Detect/confirm input family<br/>from content and safe metadata"}
-  W3C["3c. Route to the best validated family adapter<br/>from P-16 comparison; ensemble only if measured<br/>to improve results at acceptable cost"]
-  W3D["3d. Record parser/model version, status, warnings,<br/>cost/latency and source-mapped locators;<br/>partial output stays marked partial"]
+  W3["3. Preserve original as shared SourceItem envelope<br/>bytes/reference, scope, provenance, media type,<br/>receipt time and source/revision links<br/>[Zep / Graphiti]"]
+  W3R["3a. Commit operational IntakeReceipt with SourceItem metadata<br/>RECEIVED; caller-bound idempotency key/fingerprint;<br/>stable source ID and reserved processing-run ID<br/>Parser ProcessingRun starts only when work begins"]
+  W3A["3b. Validate intake and record declared type;<br/>keep original source authoritative"]
+  W3B{"3c. Detect/confirm input family<br/>from content and safe metadata"}
+  W3C["3d. Route to the best validated family adapter<br/>from P-16 comparison; ensemble only if measured<br/>to improve results at acceptable cost"]
+  W3D["3e. Record parser/model ProcessingRun version,<br/>status, warnings, cost/latency and source-mapped locators;<br/>partial output stays marked partial"]
   W4["4. LLM extracts candidate entities, facts, events,<br/>semantic relations, qualifiers, and time<br/>from located parser output<br/>[Mem0] [A-MEM]"]
   W5["5. Propose relation/schema types; normalize synonyms;<br/>version schema and validate constraints"]
   W6["6. Resolve entities<br/>stable ID -> aliases -> context -> LLM evidence check;<br/>uncertain = separate / abstain"]
@@ -47,7 +48,7 @@ flowchart TD
   SOURCE_ONLY["Unsupported, unsafe-to-process, corrupt, or failed:<br/>preserve where policy permits; mark GenericRecord/source-only;<br/>no invented graph facts; state search limits"]
   SOURCE["Raw source store"]
   INDEX["Graph and lexical / semantic / identifier indexes"]
-  W1 --> W2 --> W3 --> W3A --> W3B
+  W1 --> W2 --> W3 --> W3R --> W3A --> W3B
   W3B -->|Supported family| W3C --> W3D --> W4 --> W5 --> W6 --> W7 --> W8
   W3B -->|Unknown / unsupported / failed| SOURCE_ONLY
   W8 -->|Accept| W9
