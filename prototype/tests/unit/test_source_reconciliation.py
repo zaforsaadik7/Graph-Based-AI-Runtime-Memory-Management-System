@@ -1,10 +1,14 @@
 import hashlib
 import os
+import subprocess
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
 from threading import Event, Lock
+
+import pytest
 
 from memory_service.core.contracts import (
     AuthorizationOutcome,
@@ -250,6 +254,34 @@ def test_cleanup_waits_for_staged_upload_then_preserves_published_object(tmp_pat
         assert source.read() == b"live upload"
 
 
+def test_stage_releases_cleanup_lease_when_file_creation_fails(tmp_path, monkeypatch):
+    store = make_store(tmp_path)
+
+    class TrackingLease:
+        entered = False
+        exited = False
+
+        def __enter__(self):
+            self.entered = True
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            self.exited = True
+
+    lease = TrackingLease()
+    monkeypatch.setattr(store, "_staging_lock", lambda _: lease)
+
+    def fail_open(*args, **kwargs):
+        raise PermissionError("simulated storage permission failure")
+
+    monkeypatch.setattr(os, "open", fail_open)
+    with pytest.raises(PermissionError, match="simulated storage permission failure"):
+        store.stage("scope:a", BytesIO(b"cannot be staged"))
+
+    assert lease.entered
+    assert lease.exited
+
+
 def test_failed_database_registration_leaves_collectable_orphan(tmp_path):
     store = make_store(tmp_path)
 
@@ -312,3 +344,62 @@ def test_successful_intake_clears_a_previously_marked_orphan(tmp_path):
     assert later_pass.referenced_kept == 1
     assert later_pass.orphaned_deleted == 0
     assert path.exists()
+
+
+def test_reconciliation_resets_corrupt_orphan_marker_grace_period(tmp_path):
+    store = make_store(tmp_path)
+    repository = MemoryIntakeRepository()
+    orphan = store.publish(store.stage("scope:a", BytesIO(b"torn marker")))
+    path = store.root / orphan.payload_ref.split("/")[2] / orphan.digest[:2] / orphan.digest
+    os.utime(path, (10, 10))
+    reconciler = SourceReconciler(store, repository, grace_period_seconds=10)
+
+    first_pass = reconciler.run(now=100)
+    assert first_pass.orphan_candidates_pending == 1
+    marker = store._orphan_marker_path(*orphan.payload_ref.removeprefix("filecas://").split("/"))
+    for invalid_marker in ("incomplete", "nan", "-1"):
+        marker.write_text(invalid_marker, encoding="ascii")
+        recovered_pass = reconciler.run(now=200)
+        assert recovered_pass.orphan_candidates_pending == 1
+        assert recovered_pass.orphaned_deleted == 0
+        assert store.orphan_marked_at(orphan.payload_ref) == 200
+    assert path.exists()
+
+
+def test_staging_cleanup_respects_writer_lease_across_processes(tmp_path):
+    store = make_store(tmp_path)
+    staged = store.stage("scope:a", BytesIO(b"cross-process active write"))
+    os.utime(staged.staging_path, (1, 1))
+    prototype_root = REPOSITORY_ROOT / "prototype"
+    child_code = (
+        "import sys; "
+        "from memory_service.core.source_store import ContentAddressedFileStore; "
+        "store = ContentAddressedFileStore(sys.argv[1], repository_root=sys.argv[2]); "
+        "print('ready', flush=True); "
+        "print(store.cleanup_staging(2), flush=True)"
+    )
+    child_environment = os.environ.copy()
+    child_environment["PYTHONPATH"] = str(prototype_root / "src")
+    process = subprocess.Popen(
+        [sys.executable, "-c", child_code, str(store.root), str(REPOSITORY_ROOT)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=child_environment,
+    )
+    try:
+        assert process.stdout is not None
+        assert process.stdout.readline().strip() == "ready"
+        time.sleep(0.2)
+        assert process.poll() is None
+
+        store.publish(staged)
+        stdout, stderr = process.communicate(timeout=10)
+        assert process.returncode == 0, stderr
+        assert stdout.strip() == "0"
+        assert not staged.staging_path.exists()
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            process.communicate(timeout=10)
+        store.discard(staged)
