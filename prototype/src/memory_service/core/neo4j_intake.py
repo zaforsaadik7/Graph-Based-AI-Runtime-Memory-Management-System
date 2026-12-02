@@ -110,10 +110,11 @@ class Neo4jIntakeRepository:
         """Return whether any source record still points at this immutable object."""
         with self.driver.session(database=self.database) as session:
             record = session.run(
-                "MATCH (n:SourceItem {payload_ref: $payload_ref}) RETURN count(n) > 0 AS found",
+                "MATCH (n:SourceItem {payload_ref: $payload_ref}) "
+                "RETURN n.source_id AS source_id LIMIT 1",
                 payload_ref=payload_ref,
             ).single()
-        return bool(record and record["found"])
+        return record is not None
 
     @staticmethod
     def _validate_replay(
