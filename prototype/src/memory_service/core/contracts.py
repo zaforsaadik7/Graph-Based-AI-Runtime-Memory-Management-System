@@ -324,6 +324,75 @@ class ProcessingRun(ContractModel):
         return self
 
 
+class IntakeState(StrEnum):
+    RECEIVED = "received"
+    PROCESSING = "processing"
+    RETRYABLE = "retryable"
+    COMPLETE = "complete"
+    COMPLETE_EMPTY = "complete_empty"
+    PARTIAL_WITH_ERRORS = "partial_with_errors"
+    REJECTED = "rejected"
+    FAILED_FINAL = "failed_final"
+
+
+class IntakeReceipt(ContractModel):
+    """Durable request receipt; distinct from an individual parser/extractor attempt."""
+
+    intake_id: NonEmpty
+    source_id: NonEmpty
+    processing_run_id: NonEmpty
+    scope_id: NonEmpty
+    request_fingerprint: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    status: IntakeState = IntakeState.RECEIVED
+    received_at: datetime
+    status_updated_at: datetime
+
+    @field_validator("received_at", "status_updated_at")
+    @classmethod
+    def intake_times_are_aware(cls, value: datetime) -> datetime:
+        if value.utcoffset() is None:
+            raise ValueError("intake timestamps must include a timezone")
+        return value
+
+    @model_validator(mode="after")
+    def receipt_starts_in_received_state(self) -> IntakeReceipt:
+        if self.status == IntakeState.RECEIVED and self.status_updated_at < self.received_at:
+            raise ValueError("received status cannot predate the intake receipt")
+        return self
+
+    def transition(self, target: IntakeState, *, at: datetime) -> IntakeReceipt:
+        allowed = {
+            IntakeState.RECEIVED: {
+                IntakeState.PROCESSING,
+                IntakeState.REJECTED,
+                IntakeState.FAILED_FINAL,
+            },
+            IntakeState.PROCESSING: {
+                IntakeState.RETRYABLE,
+                IntakeState.COMPLETE,
+                IntakeState.COMPLETE_EMPTY,
+                IntakeState.PARTIAL_WITH_ERRORS,
+                IntakeState.REJECTED,
+                IntakeState.FAILED_FINAL,
+            },
+            IntakeState.RETRYABLE: {
+                IntakeState.PROCESSING,
+                IntakeState.REJECTED,
+                IntakeState.FAILED_FINAL,
+            },
+            IntakeState.COMPLETE: set(),
+            IntakeState.COMPLETE_EMPTY: set(),
+            IntakeState.PARTIAL_WITH_ERRORS: set(),
+            IntakeState.REJECTED: set(),
+            IntakeState.FAILED_FINAL: set(),
+        }
+        if target not in allowed[self.status]:
+            raise ValueError(f"invalid intake state transition: {self.status} -> {target}")
+        if at.utcoffset() is None or at < self.status_updated_at:
+            raise ValueError("intake status time must be aware and cannot move backward")
+        return self.model_copy(update={"status": target, "status_updated_at": at})
+
+
 class InterpretationKind(StrEnum):
     DIRECT = "direct"
     DERIVED = "derived"
