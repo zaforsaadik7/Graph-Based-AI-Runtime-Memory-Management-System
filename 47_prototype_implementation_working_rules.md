@@ -79,3 +79,17 @@ Treat stale completion/status wording as a correctness defect, because it can ma
 4. Review the full diff and staged file list, run the relevant checks, and verify the resulting status in the branch before committing or reporting completion. If the authoritative status is uncertain, stop and state the conflict instead of guessing.
 
 The M1–M2 audit on 2026-12-02 found a stale M1 sentence that said M2 could begin after M2 was already complete. This gate was added in response. It reduces the chance of recurrence but is a required process check, not a guarantee that mistakes are impossible.
+
+## 13. Review the module plan before implementation
+
+Before implementing any new module or a substantial corrective change to a completed module, prepare a plain-English implementation-plan report and give it to the user to review. The report must cover:
+
+1. The module goal, boundaries, dependencies, and the approved architecture/proposal requirements it must satisfy.
+2. Research and implementation choices, including relevant papers, official documentation, and GitHub projects when the question benefits from them; distinguish adopted ideas from comparisons.
+3. The files expected to change and the order of work.
+4. The tests to run, representative inputs for each test family, where those inputs pass through the code, expected outputs, and pass/fail conditions.
+5. Foreseeable failure cases, recovery or mitigation steps, cross-module consistency checks, and anything explicitly deferred.
+
+Do not begin implementation until the user has reviewed the report, discussed any choices, and explicitly approved the plan for that module. If implementation reveals a material unplanned choice or a conflict with an approved document, stop that dependent work, explain the evidence, update the plan, and obtain approval before continuing. Approval of one module plan does not silently approve scope changes or a different research contribution.
+
+This rule was added on 2026-12-03 after M4 implementation began without the required pre-implementation plan report. M4 is being audited separately; this rule does not itself approve any M4 remediation.
