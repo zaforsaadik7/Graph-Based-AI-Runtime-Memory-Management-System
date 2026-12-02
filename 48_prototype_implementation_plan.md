@@ -1,10 +1,10 @@
 # Prototype Implementation Plan
 
-**Status:** Proposal for user review; no prototype code has been written.  
-**Plan date:** 2026-12-02 (Asia/Dhaka)  
-**Governing architecture:** [`06_main_architecture.md`](06_main_architecture.md)  
-**Detailed handoff:** [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md)  
-**Standing rules:** [`47_prototype_implementation_working_rules.md`](47_prototype_implementation_working_rules.md)  
+**Status:** Proposal for user review; no prototype code has been written.
+**Plan date:** 2026-12-02 (Asia/Dhaka)
+**Governing architecture:** [`06_main_architecture.md`](06_main_architecture.md)
+**Detailed handoff:** [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md)
+**Standing rules:** [`47_prototype_implementation_working_rules.md`](47_prototype_implementation_working_rules.md)
 **Repository:** [Graph-Based-AI-Runtime-Memory-Management-System](https://github.com/zaforsaadik7/Graph-Based-AI-Runtime-Memory-Management-System)
 
 ## 1. Purpose and decision boundary
