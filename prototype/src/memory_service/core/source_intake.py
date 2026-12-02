@@ -42,6 +42,8 @@ class IntakeRepository(Protocol):
 
     def get_source(self, source_id: str, scope_id: str) -> SourceItem | None: ...
 
+    def has_payload_reference(self, payload_ref: str) -> bool: ...
+
 
 @dataclass(frozen=True)
 class SourceRead:
@@ -95,52 +97,66 @@ class SourceIntakeService:
                 Operation.MEMORY_WRITE.value,
                 idempotency_key,
             )
+            payload_ref = self.source_store.payload_ref(scope_id, staged.digest)
             existing = self.repository.get_receipt(intake_id)
             if existing is not None:
-                if existing.scope_id != scope_id or existing.request_fingerprint != fingerprint:
-                    raise IdempotencyConflictError(
-                        "idempotency key was already used for a different source request"
-                    )
-                self._verify_existing_source(existing)
-                return existing
+                with self.source_store.object_lock(payload_ref):
+                    if existing.scope_id != scope_id or existing.request_fingerprint != fingerprint:
+                        raise IdempotencyConflictError(
+                            "idempotency key was already used for a different source request"
+                        )
+                    self._verify_existing_source(existing)
+                    self.source_store.clear_orphan_marker(payload_ref)
+                    return existing
+            with self.source_store.object_lock(payload_ref):
+                existing = self.repository.get_receipt(intake_id)
+                if existing is not None:
+                    if existing.scope_id != scope_id or existing.request_fingerprint != fingerprint:
+                        raise IdempotencyConflictError(
+                            "idempotency key was already used for a different source request"
+                        )
+                    self._verify_existing_source(existing)
+                    self.source_store.clear_orphan_marker(payload_ref)
+                    return existing
 
-            stored = self.source_store.publish(staged)
-            staged = None
-            now = datetime.now(UTC)
-            source_id = stable_application_id("source", intake_id)
-            processing_run_id = stable_application_id("processing-run", intake_id)
-            source = SourceItem(
-                source_id=source_id,
-                scope_id=scope_id,
-                payload_ref=stored.payload_ref,
-                declared_media_type=declared_media_type,
-                recorded_at=now,
-                provenance=provenance,
-                content_digest=ContentDigest(algorithm="sha256", value=stored.digest),
-                source_metadata=metadata,
-            )
-            receipt = IntakeReceipt(
-                intake_id=intake_id,
-                source_id=source_id,
-                processing_run_id=processing_run_id,
-                scope_id=scope_id,
-                request_fingerprint=fingerprint,
-                received_at=now,
-                status_updated_at=now,
-            )
-            result = self.repository.save_receipt_and_source(receipt, source)
-            if (
-                result.request_fingerprint != fingerprint
-                or result.scope_id != scope_id
-                or result.intake_id != intake_id
-                or result.processing_run_id != processing_run_id
-            ):
-                raise IdempotencyConflictError(
-                    "idempotency key was concurrently used for a different source request"
+                stored = self.source_store.publish(staged)
+                staged = None
+                now = datetime.now(UTC)
+                source_id = stable_application_id("source", intake_id)
+                processing_run_id = stable_application_id("processing-run", intake_id)
+                source = SourceItem(
+                    source_id=source_id,
+                    scope_id=scope_id,
+                    payload_ref=stored.payload_ref,
+                    declared_media_type=declared_media_type,
+                    recorded_at=now,
+                    provenance=provenance,
+                    content_digest=ContentDigest(algorithm="sha256", value=stored.digest),
+                    source_metadata=metadata,
                 )
-            if result.source_id != source.source_id:
-                raise IntakeIntegrityError("intake receipt points to a different source")
-            return result
+                receipt = IntakeReceipt(
+                    intake_id=intake_id,
+                    source_id=source_id,
+                    processing_run_id=processing_run_id,
+                    scope_id=scope_id,
+                    request_fingerprint=fingerprint,
+                    received_at=now,
+                    status_updated_at=now,
+                )
+                result = self.repository.save_receipt_and_source(receipt, source)
+                if (
+                    result.request_fingerprint != fingerprint
+                    or result.scope_id != scope_id
+                    or result.intake_id != intake_id
+                    or result.processing_run_id != processing_run_id
+                ):
+                    raise IdempotencyConflictError(
+                        "idempotency key was concurrently used for a different source request"
+                    )
+                if result.source_id != source.source_id:
+                    raise IntakeIntegrityError("intake receipt points to a different source")
+                self.source_store.clear_orphan_marker(stored.payload_ref)
+                return result
         finally:
             if staged is not None:
                 self.source_store.discard(staged)
