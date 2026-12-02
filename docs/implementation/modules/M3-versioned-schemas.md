@@ -79,4 +79,14 @@ During development, an initial focused run found an import error in the new test
 - `README.md`, `48_prototype_implementation_plan.md`, and the M1 runtime report (current module status)
 - This M3 completion report.
 
+## Commit record
+
+- `01d9f53` — implement versioned record payload schemas.
+- `b646985` — add the immutable versioned relation registry.
+- `39ef24d` — validate typed records against the registry.
+- `c30b00f` — add M3 schema, version, relation, and provenance tests.
+- `3fc5558` — correct the approved Preference and GoalOrPlan status wording.
+- `623428e` — add the M3 completion report.
+- `75975c3`, `3d1ffde`, `491fcd1`, and `1c7140b` — synchronize the plan, README, and prior module reports with M4 as next.
+
 **Next module:** M4 — Neo4j layout, IDs, constraints, and migrations.
