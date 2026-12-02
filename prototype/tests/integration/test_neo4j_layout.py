@@ -33,8 +33,10 @@ from memory_service.core.neo4j_storage import (
     directory_entry_from_properties,
     directory_entry_properties,
     directory_link_properties,
+    entity_node_from_properties,
     entity_node_properties,
     evidence_link_properties,
+    memory_graph_from_properties,
     memory_graph_properties,
     memory_history_link_properties,
     memory_record_from_properties,
@@ -294,10 +296,20 @@ def test_m4_constraints_indexes_and_record_round_trip_are_consistent():
                     "MATCH (n:ProcessingRun {run_id: $run_id}) RETURN properties(n) AS p",
                     run_id=run_id,
                 ).single()
+                stored_graph = tx.run(
+                    "MATCH (n:MemoryGraph {graph_id: $graph_id}) RETURN properties(n) AS p",
+                    graph_id=graph_id,
+                ).single()
+                stored_entity = tx.run(
+                    "MATCH (n:Entity {entity_id: $entity_id}) RETURN properties(n) AS p",
+                    entity_id=entity_id,
+                ).single()
                 assert stored_record is not None
                 assert stored_directory is not None
                 assert stored_source is not None
                 assert stored_run is not None
+                assert stored_graph is not None
+                assert stored_entity is not None
                 stored_history = tx.run(
                     "MATCH (prior:MemoryRecord {memory_id: $prior_id})-"
                     "[r:UPDATES]->(newer:MemoryRecord {memory_id: $newer_id}) "
@@ -321,6 +333,8 @@ def test_m4_constraints_indexes_and_record_round_trip_are_consistent():
                 assert directory_entry_from_properties(stored_directory["p"]) == entry
                 assert source_item_from_properties(stored_source["p"]) == source
                 assert processing_run_from_properties(stored_run["p"]) == run
+                assert memory_graph_from_properties(stored_graph["p"]) == graph
+                assert entity_node_from_properties(stored_entity["p"]) == entity
 
                 scope_path = tx.run(
                     "MATCH (g:MemoryGraph {graph_id: $graph_id, scope_id: $scope_id})"
