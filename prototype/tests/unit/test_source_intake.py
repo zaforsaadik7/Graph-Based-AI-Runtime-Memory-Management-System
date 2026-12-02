@@ -24,6 +24,7 @@ from memory_service.core.neo4j_storage import (
 from memory_service.core.source_intake import (
     IdempotencyConflictError,
     IntakeDeniedError,
+    IntakeIntegrityError,
     SourceIntakeService,
 )
 from memory_service.core.source_store import ContentAddressedFileStore
@@ -90,14 +91,23 @@ def service(tmp_path, repository=None):
     return SourceIntakeService(store, repository or MemoryIntakeRepository()), store
 
 
-def accept(service, *, key="key-1", payload=b"hello", scope="scope:a", metadata=None):
+def accept(
+    service,
+    *,
+    key="key-1",
+    payload=b"hello",
+    scope="scope:a",
+    metadata=None,
+    media_type="text/plain",
+    provenance=None,
+):
     return service.accept(
         caller=caller(),
         scope_id=scope,
         idempotency_key=key,
         stream=BytesIO(payload),
-        declared_media_type="text/plain",
-        provenance=Provenance(kind="conversation_turn", conversation_id="chat-1"),
+        declared_media_type=media_type,
+        provenance=provenance or Provenance(kind="conversation_turn", conversation_id="chat-1"),
         source_metadata=metadata,
     )
 
@@ -143,6 +153,13 @@ def test_same_key_same_request_replays_receipt_and_changed_request_conflicts(tmp
         accept(intake, scope="scope:b")
     with pytest.raises(IdempotencyConflictError, match="different source request"):
         accept(intake, metadata={"channel": "different"})
+    with pytest.raises(IdempotencyConflictError, match="different source request"):
+        accept(intake, media_type="application/json")
+    with pytest.raises(IdempotencyConflictError, match="different source request"):
+        accept(
+            intake,
+            provenance=Provenance(kind="conversation_turn", conversation_id="chat-2"),
+        )
 
     assert len(intake.repository.receipts) == 1
     assert len(intake.repository.sources) == 1
@@ -150,6 +167,18 @@ def test_same_key_same_request_replays_receipt_and_changed_request_conflicts(tmp
         store.verify("scope:a", intake.repository.sources[first.source_id].content_digest.value)
         == 5
     )
+
+
+def test_replay_detects_source_metadata_changed_after_receipt_creation(tmp_path):
+    intake, _ = service(tmp_path)
+    receipt = accept(intake)
+    source = intake.repository.sources[receipt.source_id]
+    intake.repository.sources[receipt.source_id] = source.model_copy(
+        update={"source_metadata": {"tampered": True}}
+    )
+
+    with pytest.raises(IntakeIntegrityError, match="does not match its intake receipt"):
+        accept(intake)
 
 
 def test_same_bytes_with_a_different_key_remain_distinct_requests(tmp_path):
