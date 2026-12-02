@@ -32,7 +32,7 @@ The numbered `08`–`41` documents contain the detailed scenario, data, storage,
 - `data/prototype_corpus/`: synthetic parser/retrieval/regression corpus and generator.
 - `output/pdf/main_architecture_diagrams.tex` and `.pdf`: current architecture diagram source and reader-facing export.
 - `output/pdf/`: only the current architecture diagram build files are tracked; superseded proposal PDFs and generated build clutter are ignored.
-- A future `prototype/` directory will hold implementation code after the user reviews and approves the implementation plan.
+- `prototype/` contains the active, modular implementation. M1 provides the locked Python environment, minimal local health API, local Neo4j setup scripts, and checks; later modules add memory behavior in the order described by the implementation plan.
 
 ## Historical-data boundary
 
