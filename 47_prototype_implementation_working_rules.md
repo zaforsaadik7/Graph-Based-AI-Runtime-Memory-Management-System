@@ -68,3 +68,14 @@ When the user adds a rule, append it with the date and preserve its scope. If a 
 On 2026-12-02, the user confirmed the GitHub repository URL and asked to connect this workspace. The repository page was empty and had no visible branch references at the time of inspection. The workspace was initialized on `main` and configured with that URL as `origin`. The initial repository set is limited to current architecture/planning documents, the approved synthetic corpus, and the current architecture diagram source/export. Local pilot artifacts, CrackGraph, benchmark data whose redistribution terms are not reviewed, older architecture exports, and generated build clutter are excluded by `.gitignore`.
 
 During bootstrap, the P-05 proposal header was synchronized with the recorded approval of P-05.1/.2/.3, the P-04a deployment header was synchronized with its recorded approval, and the PDF index was corrected so the older proposal export is not labeled current. These are status/index corrections only; they do not change accepted architecture semantics. The audit manifest remains the frozen phase-closure baseline described in the root README, not a live inventory of the new Git repository.
+
+## 12. Status and cross-document consistency gate
+
+Treat stale completion/status wording as a correctness defect, because it can make superseded or incomplete work look current. Before reporting or committing a module:
+
+1. Read the module's governing plan, approved architecture references, and latest completion report; establish the module's actual state from the code, checks, and Git history.
+2. Update every active document that states the affected status in the same change set, including the implementation plan, module report, and repository README when applicable. Do not leave one document saying a task is complete while another says it is upcoming or pending.
+3. Search the active repository for the module ID and stale status phrases (such as “may begin,” “next,” “pending,” or “in progress”) and inspect each match in context. Distinguish historical audit records from active status; do not rewrite history just to make old wording appear current.
+4. Review the full diff and staged file list, run the relevant checks, and verify the resulting status in the branch before committing or reporting completion. If the authoritative status is uncertain, stop and state the conflict instead of guessing.
+
+The M1–M2 audit on 2026-12-02 found a stale M1 sentence that said M2 could begin after M2 was already complete. This gate was added in response. It reduces the chance of recurrence but is a required process check, not a guarantee that mistakes are impossible.
