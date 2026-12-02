@@ -46,25 +46,16 @@ The test suite covers payload exclusivity (including explicit JSON null), JSON s
 
 ## M1–M2 consistency audit correction
 
-The audit found and fixed two implementation/documentation gaps before proceeding to M3:
+The audit found and fixed two implementation gaps and one stale status statement before proceeding to M3:
 
-1. The runtime path guard originally checked only the `prototype/` folder, while its documented rule said it checked the whole repository. It now checks the repository root itself and all descendants for each runtime path. Eight rejection cases, one valid external-path case, and two overlapping data/log cases are executable regression tests.
+1. The runtime path guard originally checked only the `prototype/` folder, while its documented rule said it checked the whole repository. It now checks the repository root itself and all descendants for each runtime path. Regression tests cover eight root/nested-path rejections, valid external paths, and two data/log overlap rejections.
 2. Pydantic's frozen models did not by themselves freeze nested dictionaries and lists. Contract models now recursively freeze nested JSON while serializing back to ordinary JSON arrays and objects. Tests cover nested payload, provenance, and source-metadata mutation attempts and a JSON round trip.
 
 The M1 record also had an outdated sentence saying M2 could begin; it now says M2 is complete and M3 is next. The current implementation and status records agree.
 
-## M2 result
+## Verification result
 
-All 33 tests pass, including the M1 runtime and path-safety regression checks. Ruff lint/format and lockfile checks pass. The checks were repeated in a clean virtual environment built from the committed lock. Detailed commands and commit hashes are in the module completion report and Git history.
-
-## M1–M2 consistency audit correction
-
-The audit found and fixed two implementation/documentation gaps before proceeding to M3:
-
-1. The runtime path guard originally checked only the `prototype/` folder, while its documented rule said it checked the whole repository. It now checks the repository root itself and all descendants for each runtime path. Eight rejection cases and one valid external-path case are executable regression tests.
-2. Pydantic's frozen models did not by themselves freeze nested dictionaries and lists. Contract models now recursively freeze nested JSON while serializing back to ordinary JSON arrays and objects. Tests cover nested payload, provenance, and source-metadata mutation attempts and a JSON round trip.
-
-The M1 record also had an outdated sentence saying M2 could begin; it now says M2 is complete and M3 is next. The current implementation and status records agree.
+All 33 tests pass, including the M1 runtime and path-safety regression checks. Ruff lint/format and lockfile checks pass. The checks were repeated in a clean virtual environment built from the committed lock. No Neo4j or external model was needed for M2. The only service endpoint remains `GET /health` from M1. The consistency audit added 11 PowerShell-backed checks, bringing the total suite to 33.
 
 ### Commands run
 
@@ -94,6 +85,8 @@ The same locked sync and checks were repeated in a fresh virtual environment und
 - `2f616d0` — implement core memory and caller contracts, tests, and direct Pydantic pin.
 - `8849ec6` — record the M2 decisions and verification results.
 - `e390c4c` — update the repository status to M2 complete and M3 next.
-- Audit correction commits will be listed after they are pushed.
+- `4f9bf12` — record M2 commit references.
+- `0eee9ff` — fix repository-wide runtime path checks and recursively freeze nested contract JSON; add regression tests.
+- `39aff0b` — record the M1–M2 consistency audit findings and correct stale status wording.
 
-All three commits were pushed to `origin/main`.
+The implementation and audit code commits listed above are on `origin/main`; report-only commits are also recorded in the branch history.
