@@ -92,4 +92,12 @@ Before implementing any new module or a substantial corrective change to a compl
 
 Do not begin implementation until the user has reviewed the report, discussed any choices, and explicitly approved the plan for that module. If implementation reveals a material unplanned choice or a conflict with an approved document, stop that dependent work, explain the evidence, update the plan, and obtain approval before continuing. Approval of one module plan does not silently approve scope changes or a different research contribution.
 
-This rule was added on 2026-12-03 after M4 implementation began without the required pre-implementation plan report. M4 is being audited separately; this rule does not itself approve any M4 remediation.
+This rule was added on 2026-12-03 after M4 implementation began without the required pre-implementation plan report. The user later reviewed and approved the M4 remediation plan; the final M4 audit and closeout are recorded separately.
+
+## 14. Final module audit and repository cleanup gate
+
+Before moving from one module to the next, perform a final closeout check against that module's approved plan, architecture requirements, research decisions, implementation, tests, and neighboring-module boundaries. Resolve ordinary defects and documentation inconsistencies within the user's authorization; report any material design change or potentially destructive action before proceeding. Confirm the checks ran and record their actual results.
+
+After required fixes, inspect tracked, untracked, and ignored files for redundant code, generated outputs, stale duplicate versions, caches, or results that do not belong in the canonical project. Keep one clearly identified current version of each active artifact. Remove clearly disposable generated clutter and clearly superseded material from the active repository. Preserve necessary decision history and audit evidence in their designated records. Do not delete an ambiguous file, user data, credentials, or a potentially needed result without first explaining the uncertainty and asking the user.
+
+This gate was added on 2026-12-03 at the user's request. Apply it before every future module transition; it supplements, and does not replace, the per-module tests and status/cross-document consistency gate above.
