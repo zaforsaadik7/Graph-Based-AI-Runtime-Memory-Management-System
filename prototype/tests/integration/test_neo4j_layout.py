@@ -22,17 +22,29 @@ from memory_service.core.contracts import (
     ValidTime,
 )
 from memory_service.core.neo4j_storage import (
+    EntityNode,
+    EvidenceLink,
+    HistoryLinkKind,
+    MemoryGraphNode,
+    MemoryHistoryLink,
     NodeLabel,
     RegistryChangeRecord,
     RegistryKind,
     directory_entry_from_properties,
     directory_entry_properties,
+    directory_link_properties,
+    entity_node_properties,
+    evidence_link_properties,
+    memory_graph_properties,
+    memory_history_link_properties,
     memory_record_from_properties,
     memory_record_properties,
+    processing_output_link_properties,
     processing_run_from_properties,
     processing_run_properties,
     registry_change_properties,
     registry_snapshot_properties,
+    source_graph_link_properties,
     source_item_from_properties,
     source_item_properties,
 )
@@ -54,6 +66,7 @@ def test_m4_constraints_indexes_and_record_round_trip_are_consistent():
     memory_id = f"memory-{uuid.uuid4().hex}"
     run_id = f"run-{uuid.uuid4().hex}"
     entity_id = f"entity-{uuid.uuid4().hex}"
+    database = os.environ.get("NEO4J_DATABASE", "neo4j")
 
     entry = GraphDirectoryEntry(
         graph_id=graph_id,
@@ -102,21 +115,36 @@ def test_m4_constraints_indexes_and_record_round_trip_are_consistent():
         lifecycle_state=LifecycleState.ACTIVE,
         scope_id=scope_id,
     )
-    graph_properties = {
-        "graph_id": graph_id,
-        "scope_id": scope_id,
-        "topic_key": "m4-round-trip",
-        "lifecycle_state": "ACTIVE",
-        "directory_generation": 1,
-    }
-    entity_properties = {
-        "entity_id": entity_id,
-        "scope_id": scope_id,
-        "graph_id": graph_id,
-        "canonical_name": "M4 fixture entity",
-        "aliases": ["fixture"],
-        "resolution_state": "unresolved",
-    }
+    graph = MemoryGraphNode(
+        graph_id=graph_id,
+        scope_id=scope_id,
+        topic_key="m4-round-trip",
+        lifecycle_state=LifecycleState.ACTIVE,
+        directory_generation=1,
+    )
+    entity = EntityNode(
+        entity_id=entity_id,
+        scope_id=scope_id,
+        graph_id=graph_id,
+        canonical_name="M4 fixture entity",
+        aliases=("fixture",),
+        entity_type="test_entity",
+        resolution_state="pending",
+    )
+    evidence_link = EvidenceLink(
+        memory_id=memory_id,
+        source_id=source_id,
+        graph_id=graph_id,
+        scope_id=scope_id,
+    )
+    newer_record = record.model_copy(update={"memory_id": f"{memory_id}-newer"})
+    history_link = MemoryHistoryLink(
+        link_kind=HistoryLinkKind.UPDATES,
+        graph_id=graph_id,
+        scope_id=scope_id,
+        prior_memory_id=memory_id,
+        newer_memory_id=f"{memory_id}-newer",
+    )
     snapshot_properties = registry_snapshot_properties(
         DEFAULT_RELATION_REGISTRY, kind=RegistryKind.RELATION
     )
@@ -138,27 +166,37 @@ def test_m4_constraints_indexes_and_record_round_trip_are_consistent():
     with GraphDatabase.driver(
         uri,
         auth=(username, os.environ["NEO4J_PASSWORD"]),
+        database=database,
         telemetry_disabled=True,
     ) as driver:
         driver.verify_connectivity()
         constraints = {
             row["name"]
-            for row in driver.execute_query("SHOW CONSTRAINTS YIELD name RETURN name").records
+            for row in driver.execute_query(
+                "SHOW CONSTRAINTS YIELD name RETURN name", database=database
+            ).records
         }
         indexes = {
             row["name"]
-            for row in driver.execute_query("SHOW INDEXES YIELD name RETURN name").records
+            for row in driver.execute_query(
+                "SHOW INDEXES YIELD name RETURN name", database=database
+            ).records
         }
         assert "memory_record_id_unique" in constraints
         assert "source_id_unique" in constraints
         assert "directory_graph_id_unique" in constraints
+        assert "typed_value_id_unique" in constraints
         assert "memory_scope_graph_state_time" in indexes
         assert "directory_scope_lifecycle" in indexes
+        assert "entity_graph_name" in indexes
 
-        with driver.session() as session:
+        with driver.session(database=database) as session:
             tx = session.begin_transaction()
             try:
-                tx.run("CREATE (n:MemoryGraph) SET n = $properties", properties=graph_properties)
+                tx.run(
+                    "CREATE (n:MemoryGraph) SET n = $properties",
+                    properties=memory_graph_properties(graph),
+                )
                 tx.run(
                     "CREATE (n:GraphDirectoryEntry) SET n = $properties",
                     properties=directory_entry_properties(entry),
@@ -175,7 +213,10 @@ def test_m4_constraints_indexes_and_record_round_trip_are_consistent():
                     "CREATE (n:MemoryRecord) SET n = $properties",
                     properties=memory_record_properties(record, graph_id=graph_id),
                 )
-                tx.run("CREATE (n:Entity) SET n = $properties", properties=entity_properties)
+                tx.run(
+                    "CREATE (n:Entity) SET n = $properties",
+                    properties=entity_node_properties(entity),
+                )
                 tx.run(
                     "CREATE (n:RegistrySnapshot) SET n = $properties",
                     properties=snapshot_properties,
@@ -187,15 +228,54 @@ def test_m4_constraints_indexes_and_record_round_trip_are_consistent():
                 tx.run(
                     "MATCH (g:MemoryGraph {graph_id: $graph_id}), "
                     "(d:GraphDirectoryEntry {graph_id: $graph_id}) "
-                    "CREATE (g)-[:HAS_DIRECTORY_ENTRY]->(d)",
+                    "CREATE (g)-[:HAS_DIRECTORY_ENTRY $properties]->(d)",
                     graph_id=graph_id,
+                    properties=directory_link_properties(graph, entry),
                 )
                 tx.run(
                     "MATCH (r:MemoryRecord {memory_id: $memory_id}), "
                     "(s:SourceItem {source_id: $source_id}) "
-                    "CREATE (r)-[:SUPPORTED_BY]->(s)",
+                    "CREATE (r)-[:SUPPORTED_BY $properties]->(s)",
                     memory_id=memory_id,
                     source_id=source_id,
+                    properties=evidence_link_properties(evidence_link),
+                )
+                tx.run(
+                    "MATCH (g:MemoryGraph {graph_id: $graph_id}), "
+                    "(s:SourceItem {source_id: $source_id}) "
+                    "CREATE (g)-[:CONTAINS_SOURCE $properties]->(s)",
+                    graph_id=graph_id,
+                    source_id=source_id,
+                    properties=source_graph_link_properties(graph, source),
+                )
+                tx.run(
+                    "MATCH (p:ProcessingRun {run_id: $run_id}), "
+                    "(m:MemoryRecord {memory_id: $memory_id}) "
+                    "CREATE (p)-[:PRODUCED $properties]->(m)",
+                    run_id=run_id,
+                    memory_id=memory_id,
+                    properties=processing_output_link_properties(
+                        run, record, graph_id=graph_id, source_scope_id=source.scope_id
+                    ),
+                )
+                tx.run(
+                    "CREATE (n:MemoryRecord) SET n = $properties",
+                    properties=memory_record_properties(newer_record, graph_id=graph_id),
+                )
+                relationship, history_properties = memory_history_link_properties(
+                    history_link,
+                    prior_record=record,
+                    newer_record=newer_record,
+                    prior_graph_id=graph_id,
+                    newer_graph_id=graph_id,
+                )
+                tx.run(
+                    f"MATCH (prior:MemoryRecord {{memory_id: $prior_id}}), "
+                    "(newer:MemoryRecord {memory_id: $newer_id}) "
+                    f"CREATE (prior)-[r:{relationship} $properties]->(newer)",
+                    prior_id=history_link.prior_memory_id,
+                    newer_id=history_link.newer_memory_id,
+                    properties=history_properties,
                 )
 
                 stored_record = tx.run(
@@ -218,6 +298,18 @@ def test_m4_constraints_indexes_and_record_round_trip_are_consistent():
                 assert stored_directory is not None
                 assert stored_source is not None
                 assert stored_run is not None
+                stored_history = tx.run(
+                    "MATCH (prior:MemoryRecord {memory_id: $prior_id})-"
+                    "[r:UPDATES]->(newer:MemoryRecord {memory_id: $newer_id}) "
+                    "RETURN prior.memory_id AS prior_id, newer.memory_id AS newer_id, "
+                    "properties(r) AS p",
+                    prior_id=history_link.prior_memory_id,
+                    newer_id=history_link.newer_memory_id,
+                ).single()
+                assert stored_history is not None
+                assert stored_history["prior_id"] == memory_id
+                assert stored_history["newer_id"] == history_link.newer_memory_id
+                assert stored_history["p"] == history_properties
                 stored_change = tx.run(
                     "MATCH (n:RegistryChange {registry_change_id: $change_id}) "
                     "RETURN properties(n) AS p",
@@ -259,5 +351,14 @@ def test_m4_constraints_indexes_and_record_round_trip_are_consistent():
             count = driver.execute_query(
                 f"MATCH (n:{label} {{{key}: $value}}) RETURN count(n) AS count",
                 value=value,
+                database=database,
             ).records[0]["count"]
             assert count == 0
+        assert (
+            driver.execute_query(
+                "MATCH (n:MemoryRecord {memory_id: $value}) RETURN count(n) AS count",
+                value=history_link.newer_memory_id,
+                database=database,
+            ).records[0]["count"]
+            == 0
+        )
