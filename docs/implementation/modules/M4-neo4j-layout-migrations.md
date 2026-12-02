@@ -65,7 +65,7 @@ Thirty-one focused M4 mapping and guard tests exercise these inputs and expected
 
 ### Live Neo4j integration case
 
-The test connects using the local `NEO4J_URI`, explicit database, and credentials loaded from the ignored `.env`. It first checks named constraints/indexes. Within one transaction it creates a graph, directory entry, source, processing run, memory records, graph-local entity, registry snapshot, and registry change; adds directory, source, produced, evidence, and prior→newer history edges using project-owned mapping functions; reads the records and history path; then rolls back. It confirms every test object is absent afterward. Expected result: structures exist, round trips match, the history path orientation is correct, and rollback leaves no test data.
+The test connects using the local `NEO4J_URI`, explicit database, and credentials loaded from the ignored `.env`. It first checks named constraints/indexes. Within one transaction it creates a graph, directory entry, source, processing run, memory records, graph-local entity, registry snapshot, and registry change; adds directory, source, produced, evidence, and prior→newer history edges using project-owned mapping functions; reads and decodes the graph, entity, and records plus the history path; then rolls back. It confirms every test object is absent afterward. Expected result: structures exist, round trips match, the history path orientation is correct, and rollback leaves no test data.
 
 ### Migration compatibility and recovery probes
 
