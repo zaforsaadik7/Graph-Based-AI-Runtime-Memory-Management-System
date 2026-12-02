@@ -34,4 +34,8 @@
     <neo4j:cypher>CREATE CONSTRAINT intake_receipt_id_unique IF NOT EXISTS FOR (n:IntakeReceipt) REQUIRE n.intake_id IS UNIQUE</neo4j:cypher>
     <neo4j:cypher>CREATE INDEX intake_scope_status_received IF NOT EXISTS FOR (n:IntakeReceipt) ON (n.scope_id, n.status, n.received_at)</neo4j:cypher>
   </changeSet>
+
+  <changeSet id="m5-002-source-reference-index" author="graph-memory-team">
+    <neo4j:cypher>CREATE INDEX source_payload_ref IF NOT EXISTS FOR (n:SourceItem) ON (n.payload_ref)</neo4j:cypher>
+  </changeSet>
 </databaseChangeLog>
