@@ -21,6 +21,8 @@ This repository is the canonical, version-controlled project record for the curr
 
 The numbered `08`–`41` documents contain the detailed scenario, data, storage, API, retrieval, lifecycle, security, TERRA, observability, and evaluation decisions. The `data/prototype_corpus/` directory contains the approved synthetic regression fixtures; its gold labels still require adjudication before scoring.
 
+`43_audit_file_manifest.csv` is the frozen file/hash record from the completed planning audit, not a live inventory of this Git repository. Repository setup intentionally excludes selected historical/local artifacts and adds the implementation handoff; do not interpret those expected differences as a failed current-project integrity check.
+
 ## Repository layout
 
 - Numbered Markdown documents in the root: architecture, decision ledger, detailed proposals, and audit history.

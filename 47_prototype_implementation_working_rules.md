@@ -62,3 +62,9 @@ The plan must identify the smallest coherent implementation that can still test 
 ## 10. Rule updates
 
 When the user adds a rule, append it with the date and preserve its scope. If a new rule conflicts with an earlier one, identify the conflict and ask which should control before acting on the conflicting part. The latest explicit user instruction controls within its stated scope.
+
+## 11. Repository bootstrap record
+
+On 2026-12-02, the user confirmed the GitHub repository URL and asked to connect this workspace. The repository page was empty and had no visible branch references at the time of inspection. The workspace was initialized on `main` and configured with that URL as `origin`. The initial repository set is limited to current architecture/planning documents, the approved synthetic corpus, and the current architecture diagram source/export. Local pilot artifacts, CrackGraph, benchmark data whose redistribution terms are not reviewed, older architecture exports, and generated build clutter are excluded by `.gitignore`.
+
+During bootstrap, the P-05 proposal header was synchronized with the recorded approval of P-05.1/.2/.3, the P-04a deployment header was synchronized with its recorded approval, and the PDF index was corrected so the older proposal export is not labeled current. These are status/index corrections only; they do not change accepted architecture semantics. The audit manifest remains the frozen phase-closure baseline described in the root README, not a live inventory of the new Git repository.
