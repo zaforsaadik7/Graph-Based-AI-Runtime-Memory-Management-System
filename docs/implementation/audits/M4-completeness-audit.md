@@ -73,4 +73,4 @@ The user approved the six-step remediation plan. Its implementation and verifica
 
 ## Remaining boundary
 
-M4 is complete; M5 durable source intake is next. M10 must enforce these graph/scope/evidence/history rules inside atomic writes, and M11 must enforce them during retrieval. Any future legacy-data migration needs its own valid/invalid baseline fixture and verified backup/restore drill. This audit does not claim production deployment or graph-scale guarantees.
+At the time this M4 audit closed, M5 durable source intake was next; the current implementation plan now records M1–M5 complete and M6 as current. M10 must enforce these graph/scope/evidence/history rules inside atomic writes, and M11 must enforce them during retrieval. Any future legacy-data migration needs its own valid/invalid baseline fixture and verified backup/restore drill. This audit does not claim production deployment or graph-scale guarantees.
