@@ -62,6 +62,10 @@ class MemoryIntakeRepository:
             source = self.sources.get(source_id)
         return source if source is not None and source.scope_id == scope_id else None
 
+    def has_payload_reference(self, payload_ref):
+        with self.lock:
+            return any(source.payload_ref == payload_ref for source in self.sources.values())
+
 
 def caller(*, scopes=frozenset({"scope:a", "scope:b"}), operation=Operation.MEMORY_WRITE):
     principal = PrincipalContext(
