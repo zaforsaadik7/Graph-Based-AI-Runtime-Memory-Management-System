@@ -124,6 +124,16 @@ def test_m5_receipt_source_commit_replay_conflict_and_rollback(tmp_path):
         }
         assert "intake_receipt_id_unique" in constraints
         assert "intake_scope_status_received" in indexes
+        assert "source_payload_ref" in indexes
+
+        query_plan = driver.execute_query(
+            "EXPLAIN MATCH (n:SourceItem {payload_ref: $payload_ref}) "
+            "RETURN n.source_id AS source_id LIMIT 1",
+            payload_ref="filecas://" + "a" * 64 + "/" + "b" * 64,
+            database=database,
+        ).summary.plan
+        operators = _plan_operators(query_plan)
+        assert any("NodeIndexSeek" in operator for operator in operators), operators
 
         repository = Neo4jIntakeRepository(driver, database=database)
         store = ContentAddressedFileStore(
@@ -257,3 +267,17 @@ def test_m5_receipt_source_commit_replay_conflict_and_rollback(tmp_path):
                 ],
                 database=database,
             )
+
+
+def _plan_operators(plan) -> set[str]:
+    """Collect operator names from a Neo4j EXPLAIN plan tree."""
+    if isinstance(plan, dict):
+        operator = plan.get("operatorType", plan.get("operator_type"))
+        children = plan.get("children", [])
+    else:
+        operator = getattr(plan, "operator_type", None)
+        children = getattr(plan, "children", [])
+    operators = {operator} if operator is not None else set()
+    for child in children:
+        operators.update(_plan_operators(child))
+    return operators
