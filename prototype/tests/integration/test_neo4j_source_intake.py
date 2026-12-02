@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -29,6 +30,7 @@ from memory_service.core.source_intake import (
     IdempotencyConflictError,
     SourceIntakeService,
 )
+from memory_service.core.source_reconciliation import SourceReconciler
 from memory_service.core.source_store import ContentAddressedFileStore
 
 pytestmark = pytest.mark.skipif(
@@ -211,6 +213,26 @@ def test_m5_receipt_source_commit_replay_conflict_and_rollback(tmp_path):
             assert stored_source.content_digest is not None
             assert stored_source.content_digest.value
             assert repository.get_receipt(intake_id) == first
+
+            orphan = store.publish(store.stage(scope_id, BytesIO(b"orphan candidate")))
+            orphan_path = (
+                store.root / orphan.payload_ref.split("/")[2] / orphan.digest[:2] / orphan.digest
+            )
+            os.utime(orphan_path, (1, 1))
+            abandoned_stage = store.stage(scope_id, BytesIO(b"abandoned stage"))
+            abandoned_stage.lease.__exit__(None, None, None)
+            os.utime(abandoned_stage.staging_path, (1, 1))
+            reconciler = SourceReconciler(store, repository, grace_period_seconds=1)
+            first_reconciliation = reconciler.run(now=time.time() + 10)
+            assert first_reconciliation.orphan_candidates_pending == 1
+            assert first_reconciliation.orphaned_deleted == 0
+            assert first_reconciliation.staging_files_deleted == 1
+            assert repository.has_payload_reference(stored_source.payload_ref)
+            second_reconciliation = reconciler.run(now=time.time() + 11)
+            assert second_reconciliation.orphaned_deleted == 1
+            assert not orphan_path.exists()
+            assert not abandoned_stage.staging_path.exists()
+            assert store.verify(scope_id, stored_source.content_digest.value) == len(payload)
 
             conflicting_receipt = first.model_copy(
                 update={
