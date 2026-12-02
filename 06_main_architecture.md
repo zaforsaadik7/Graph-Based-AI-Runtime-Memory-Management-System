@@ -24,7 +24,7 @@ flowchart TD
   W7["7. Validate source support, relation meaning,<br/>time, scope, and confidence"]
   W8{"8. Write-admission gate<br/>supported and useful enough to store?"}
   W9["9. Commit semantic graph<br/>entity / fact / event records, meaningful edges<br/>(e.g. FRIEND_OF / WORKS_ON / USES), source links;<br/>common core + typed extensions if needed"]
-  W10["10. Preserve valid time (when true) and recorded time (when learned);<br/>UPDATES changes current state and retains prior version;<br/>EXTENDS adds detail while both remain valid<br/>[Zep / Graphiti] [Supermemory Graph Memory]"]
+  W10["10. Preserve valid time (when true) and recorded time (when learned);<br/>UPDATES/EXTENDS arrows run prior → newer;<br/>append chronologically; traverse backward for history<br/>[Zep / Graphiti] [Supermemory Graph Memory]"]
   W11["11. Update graph directory card and indexes<br/>summary, names / aliases, relations, time coverage, scope,<br/>active / archived status; lexical / semantic / ID indexes<br/>[Team graph-directory design]"]
   W12["12. Keep audit trail, version history, and source evidence;<br/>support review and rollback to a prior valid version"]
   W13["13. Estimate memory usefulness after retrieval;<br/>use score for retrieval priority and protect rare facts;<br/>does not change truth, edges, or retention<br/>[AMV-L] [MEMOIR]"]
@@ -218,6 +218,7 @@ Keep source, qualifiers, and available time with memory. The accepted time model
 
 - **UPDATES:** a newer fact changes the current value; retain the earlier version for historical questions.
 - **EXTENDS:** new information adds detail; both records remain valid.
+- The stored `UPDATES` and `EXTENDS` arrows run from the prior record to the newer record. New versions append chronologically; historical queries can traverse the chain backward.
 - **DERIVES:** compute an inference only when a query needs it; label it and retain its evidence trail, but do not automatically store it as an observed fact.
 
 The link vocabulary is informed by **Supermemory Graph Memory**; time-aware history is informed by **Zep / Graphiti**. Exact fields, time precision, and disputed or undated cases remain implementation choices.
