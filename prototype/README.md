@@ -1,6 +1,6 @@
 # Prototype runtime setup
 
-This is the implementation package for the approved graph-based runtime memory architecture. M1 supplies the local runtime; M4 adds Neo4j storage mappings, constraints/indexes, and an explicitly operated migration runner. The package does not yet implement the end-to-end intake, extraction, retrieval, identity, or TERRA flow.
+This is the implementation package for the approved graph-based runtime memory architecture. M1 supplies the local runtime; M4 adds Neo4j storage mappings and migration operations; M5 adds authorized durable source intake, caller-bound idempotency, a separate `IntakeReceipt`, and a local content-addressed source store. Parser/extractor work, semantic extraction, retrieval, identity resolution, atomic graph materialization, and TERRA integration remain assigned to later modules.
 
 ## Prerequisites
 
@@ -26,7 +26,7 @@ uv run ruff format --check src tests scripts
 
 Run the local API with `uv run memory-service`. It binds to `127.0.0.1` only. `GET /health` confirms that the HTTP process responds and does not contact Neo4j or an external model.
 
-## M4 Neo4j storage and migrations
+## M4–M5 Neo4j storage and migrations
 
 Migrations are an explicit operator command; the app does not apply schema changes during startup. From `prototype/`, with local Neo4j running and `.env` filled:
 
@@ -39,6 +39,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-migrations
 ```
 
 The runner rejects non-loopback Bolt endpoints and uses Liquibase Core and the Neo4j plugin pinned to 5.0.4. Do not edit a changeset after it has been applied; add a new changeset instead. To clear a stale Liquibase lock, first establish that no migration is active, then use `-ReleaseStaleLock -NoActiveMigrationConfirmed`. The switch is an explicit operator assertion, not an automated lock timeout.
+
+## M5 durable source intake
+
+Set `SOURCE_STORE_ROOT` in the local `.env` to a directory outside this repository. The adapter streams input in bounded chunks, enforces `SOURCE_STORE_MAX_BYTES`, stores exact bytes under a scope-isolated SHA-256 content address, and verifies the object when it is read. It then atomically registers the `SourceItem` metadata and `IntakeReceipt` in Neo4j. Reusing the same key for the same caller and request returns the existing receipt; reusing it for a different source, scope, media type, provenance, or metadata is rejected. The receipt reserves a processing-run ID; M6 creates an actual parser `ProcessingRun` when processing starts.
+
+The local file adapter is for this single-host prototype. The `SourceStore` interface permits a later backend replacement. Neo4j and the filesystem do not share one transaction, so a failed Neo4j registration can leave an unreferenced blob; automatic garbage collection is intentionally not implemented in M5. Reconciliation and safe deletion remain governed by the later lifecycle/backup work.
 
 For the full test suite including the live Neo4j integration test, load the local environment first:
 
