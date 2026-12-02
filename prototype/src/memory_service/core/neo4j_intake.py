@@ -106,6 +106,15 @@ class Neo4jIntakeRepository:
             ).single()
         return None if record is None else source_item_from_properties(record["properties"])
 
+    def has_payload_reference(self, payload_ref: str) -> bool:
+        """Return whether any source record still points at this immutable object."""
+        with self.driver.session(database=self.database) as session:
+            record = session.run(
+                "MATCH (n:SourceItem {payload_ref: $payload_ref}) RETURN count(n) > 0 AS found",
+                payload_ref=payload_ref,
+            ).single()
+        return bool(record and record["found"])
+
     @staticmethod
     def _validate_replay(
         existing: IntakeReceipt,
