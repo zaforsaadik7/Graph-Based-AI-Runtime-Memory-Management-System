@@ -1,0 +1,37 @@
+[project]
+name = "memory-service"
+version = "0.1.0"
+description = "A research prototype for graph-based runtime memory management."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.165.0",
+    "neo4j==6.4.1",
+    "pydantic-settings==2.16.3",
+    "uvicorn==0.55.0",
+]
+
+[project.scripts]
+memory-service = "memory_service.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx==0.29.0",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
