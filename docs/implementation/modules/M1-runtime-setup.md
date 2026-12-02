@@ -88,7 +88,7 @@ The exact application dependencies are pinned in `prototype/pyproject.toml` and 
 - Added the `prototype/` package, test folders, local config template, dependency lock, and setup scripts. The local `.env`, JDK, Neo4j binaries, data, and logs are not tracked.
 - A first setup attempt exposed two setup defects: password initialization used the wrong Neo4j data path, and the initial socket binding was not sufficiently explicit. Both were corrected before the passing checks. The final initialization writes the matching external data path first; the final socket checks confirm loopback-only binds.
 
-M1 is complete. M2 is also complete; M3 — Versioned schemas and relation registry — is next. M1's repository-path guard was corrected during the M1–M2 consistency audit; the added regression tests are part of the current suite.
+M1, M2, and M3 are complete. M4 — Neo4j layout, IDs, constraints, and migrations — is next. M1's repository-path guard was corrected during the M1–M2 consistency audit; the added regression tests remain part of the current suite.
 
 ## Source references
 
