@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import os
-import time
+import subprocess
+import sys
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -232,14 +233,16 @@ def test_m5_receipt_source_commit_replay_conflict_and_rollback(tmp_path):
             abandoned_stage = store.stage(scope_id, BytesIO(b"abandoned stage"))
             abandoned_stage.lease.__exit__(None, None, None)
             os.utime(abandoned_stage.staging_path, (1, 1))
-            reconciler = SourceReconciler(store, repository, grace_period_seconds=1)
-            first_reconciliation = reconciler.run(now=time.time() + 10)
-            assert first_reconciliation.orphan_candidates_pending == 1
-            assert first_reconciliation.orphaned_deleted == 0
-            assert first_reconciliation.staging_files_deleted == 1
+            reconciler = SourceReconciler(store, repository)
+            manifest = reconciler.create_manifest().manifest
+            assert [item.payload_ref for item in manifest.objects] == [orphan.payload_ref]
+            assert [item.name for item in manifest.staging_files] == [
+                abandoned_stage.staging_path.name
+            ]
             assert repository.has_payload_reference(stored_source.payload_ref)
-            second_reconciliation = reconciler.run(now=time.time() + 11)
-            assert second_reconciliation.orphaned_deleted == 1
+            applied = reconciler.apply_manifest(manifest)
+            assert applied.objects_deleted == 1
+            assert applied.staging_files_deleted == 1
             assert not orphan_path.exists()
             assert not abandoned_stage.staging_path.exists()
             assert store.verify(scope_id, stored_source.content_digest.value) == len(payload)
@@ -267,6 +270,48 @@ def test_m5_receipt_source_commit_replay_conflict_and_rollback(tmp_path):
                 ],
                 database=database,
             )
+
+
+def test_cleanup_cli_requires_and_applies_a_reviewed_manifest(tmp_path):
+    source_root = tmp_path / "external-source-store"
+    store = ContentAddressedFileStore(
+        source_root,
+        repository_root=Path(__file__).parents[3],
+        max_source_bytes=1024,
+    )
+    orphan = store.publish(store.stage("cleanup-cli-scope", BytesIO(b"CLI orphan")))
+    abandoned = store.stage("cleanup-cli-scope", BytesIO(b"CLI abandoned stage"))
+    abandoned.lease.__exit__(None, None, None)
+    environment = os.environ.copy()
+    environment["SOURCE_STORE_ROOT"] = str(source_root)
+    script = Path(__file__).parents[2] / "scripts" / "reconcile-source-store.py"
+
+    plan = subprocess.run(
+        [sys.executable, str(script), "plan", "--output", "reviewed-plan.json"],
+        capture_output=True,
+        check=True,
+        text=True,
+        env=environment,
+        timeout=20,
+    )
+    assert "No source-store files were deleted" in plan.stdout
+    assert "1 unreferenced objects" in plan.stdout
+    assert "1 staging files" in plan.stdout
+    assert store.inspect_object(orphan.payload_ref) is not None
+    assert abandoned.staging_path.exists()
+
+    applied = subprocess.run(
+        [sys.executable, str(script), "apply", "reviewed-plan.json"],
+        capture_output=True,
+        check=True,
+        text=True,
+        env=environment,
+        timeout=20,
+    )
+    assert "deleted 1 of 1 listed source objects" in applied.stdout
+    assert "deleted 1 of 1 listed staging files" in applied.stdout
+    assert store.inspect_object(orphan.payload_ref) is None
+    assert not abandoned.staging_path.exists()
 
 
 def _plan_operators(plan) -> set[str]:
