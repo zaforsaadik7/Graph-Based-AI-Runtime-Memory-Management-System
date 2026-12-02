@@ -28,11 +28,11 @@ M5 implements an internal service and storage adapters. It does not add a public
 - Unique constraints enforce one receipt/source identity for concurrent duplicate writes. The losing request reads the committed receipt and verifies that the request and source metadata match.
 - Source metadata and receipt are created in one Neo4j transaction. A duplicate-source constraint failure rolls back the attempted receipt too.
 - Missing or modified source bytes fail integrity verification; they are never returned as verified content.
-- Neo4j and the local file store do not share a transaction. If the blob is published but receipt commit fails, an unreferenced blob may remain. M5 leaves it in place rather than risking deletion after an uncertain commit. A grace period, reference scan, and safe cleanup belong to later reconciliation/lifecycle work.
+- Neo4j and the local file store do not share a transaction. If the blob is published but receipt commit fails, an unreferenced blob may remain. M5 provides an explicit reconciliation command: it checks the authoritative Neo4j reference while holding the same cross-process object lock used by intake, records when an object is first observed as unreferenced, and deletes only after it remains unreferenced for the full second grace period. Successful intake clears an earlier orphan marker.
 - The local file adapter is single-host prototype storage. The `SourceStore` protocol allows replacement; this implementation is not a multi-host object store.
-- Publication uses hard links and therefore requires a filesystem that supports them. The current tested environment supports the operation; an unsupported filesystem fails the intake before Neo4j registration.
-- The adapter flushes staged file contents, but M5 has not tested recovery after sudden host power loss or guaranteed persistence of directory-entry metadata. Durability is verified for application/parser/model failures in the local test environment, not as a power-loss guarantee.
-- A forced process termination can leave an unfinished `.part` file under `.staging`. Ordinary exceptions remove partial staging files; there is no automatic stale-file sweeper yet. Later reconciliation should remove only old, inactive staging files after a safety delay.
+- Publication uses a no-replace move with Windows `MOVEFILE_WRITE_THROUGH`; the POSIX path uses atomic hard-link creation followed by removal of the staging name. An unsupported filesystem fails intake rather than replacing an existing object.
+- The adapter flushes staged file contents and requests write-through publication on Windows, but M5 has not tested recovery after sudden host power loss or guaranteed persistence of directory-entry metadata on every filesystem. Durability is verified for application/parser/model failures and tested local concurrency, not as a universal power-loss guarantee.
+- A forced process termination can leave an unfinished `.part` file under `.staging`. The explicit reconciliation command removes only staging files older than the configured grace period and only after obtaining the same cross-process staging lease used by active writers. The lease is acquired before a staging file becomes visible, closing the create-versus-cleanup race.
 
 ## Contracts and schema
 
@@ -73,22 +73,24 @@ M5 implements an internal service and storage adapters. It does not add a public
 
 ### Results
 
-- Full suite including local Neo4j integration after final audit corrections: **151 passed**.
+- Full suite including local Neo4j integration after final recovery remediation: **158 passed**.
 - Ruff lint: passed.
 - Ruff formatting check: passed.
 - `uv lock --check`: passed; no dependency changes were needed.
 - Liquibase migration validation, M5 apply, and postflight: passed.
 - Migration dry run: passed before application.
+- Reconciliation CLI dry run against local Neo4j and an empty temporary source store: passed; reported zero candidates and made no source-store deletions.
+- Verification ran on Windows and exercised the Windows no-replace publication branch. The POSIX hard-link fallback was not executed in this Windows environment.
 
 ## Final audit result
 
-The audit compared M5 with the accepted source-intake stages in P-04d, the M5 plan and criteria, the architecture diagram, and the research sources recorded in P-04d. The code follows Neo4j guidance that managed transaction callbacks can be retried and must be idempotent: the Neo4j callback contains deterministic database operations only, while filesystem work occurs outside it. The request-key/fingerprint contract follows the active IETF Internet-Draft, which remains a draft rather than a finalized RFC. Content-addressed write-once/read-many storage also appears in HashFS; that repository is an implementation example, not proof of this prototype's production durability. See [P-04d research notes](../../../27_p04d_ingestion_transactions_proposal.md), [Neo4j transaction guide](https://neo4j.com/docs/python-manual/current/transactions/), [IETF Idempotency-Key draft](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09), [Fault Tolerance via Idempotence (POPL 2013)](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/popl38-ramalingam.pdf), [HashFS](https://github.com/dgilland/hashfs), and [Microsoft hard-link documentation](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createhardlinkw).
+The audit compared M5 with the accepted source-intake stages in P-04d, the M5 plan and criteria, the architecture diagram, and the research sources recorded in P-04d. The code follows Neo4j guidance that managed transaction callbacks can be retried and must be idempotent: the Neo4j callback contains deterministic database operations only, while filesystem work occurs outside it. The request-key/fingerprint contract follows the active IETF Internet-Draft, which remains a draft rather than a finalized RFC. Content-addressed write-once/read-many storage also appears in HashFS; that repository is an implementation example, not proof of this prototype's production durability. See [P-04d research notes](../../../27_p04d_ingestion_transactions_proposal.md), [Neo4j transaction guide](https://neo4j.com/docs/python-manual/current/transactions/), [IETF Idempotency-Key draft](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09), [Fault Tolerance via Idempotence (POPL 2013)](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/popl38-ramalingam.pdf), [HashFS](https://github.com/dgilland/hashfs), [Microsoft MoveFileExW documentation](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw), and [Microsoft file caching guidance](https://learn.microsoft.com/en-us/windows/win32/fileio/file-caching).
 
-The audit found two gaps and closed them: media-type/provenance conflicts were fingerprinted but lacked direct tests, and replay verification did not recompute stored source metadata against the receipt fingerprint. Both now have implementation/test coverage. No architecture decision changed. Power-loss durability, stale staging cleanup, and cross-store orphan cleanup remain explicit limits and must be mitigated before a production durability claim.
+The final recovery audit found and closed the three M5 gaps that had been left as later work: cross-store blob reconciliation, stale staging cleanup, and no-replace write-through publication on Windows. Cleanup is explicit and operator-invoked, never automatic at service startup. It requires both the object-age grace and a separate full observation grace after an unreferenced object is first confirmed; a dry run does not create markers or mutate files. Intake and cleanup share cross-process locks, and a successful registration clears any old orphan marker. The implementation also closes the staging-file visibility race by acquiring its lease before creating the file. Earlier audit corrections remain covered: media-type/provenance conflicts have direct tests, and replay recomputes source metadata against the receipt fingerprint. No architecture decision changed. A universal power-loss durability guarantee remains unclaimed.
 
 ## Files and canonical updates
 
-Implementation: `prototype/src/memory_service/core/source_store.py`, `source_intake.py`, `neo4j_intake.py`, and additions to `contracts.py` and `neo4j_storage.py`.
+Implementation: `prototype/src/memory_service/core/source_store.py`, `source_intake.py`, `source_reconciliation.py`, `neo4j_intake.py`, `prototype/scripts/reconcile-source-store.py`, and additions to `contracts.py` and `neo4j_storage.py`.
 
 Verification and migration: unit/integration tests, `prototype/migrations/changelog.xml`, `prototype/scripts/migration_guard.py`, and `prototype/.env.example`.
 
@@ -96,4 +98,4 @@ The architecture diagram, P-04b storage layout, P-04d transaction proposal, impl
 
 ## Remaining module work
 
-M6 creates actual parser attempts and routes inputs to family-specific parser adapters. M10 owns processing leases/fencing, final atomic memory materialization and outbox work. M11/M12 provide source discovery and source-only retrieval behavior. Later lifecycle work must implement safe cross-store orphan reconciliation and deletion. These are recorded boundaries, not completed M5 behavior.
+M6 creates actual parser attempts and routes inputs to family-specific parser adapters. M10 owns processing leases/fencing, final atomic memory materialization and outbox work. M11/M12 provide source discovery and source-only retrieval behavior. Later lifecycle work still owns memory-record archival/deletion, backup coordination, and production-grade distributed object storage; those are outside M5's local source-blob reconciliation.
