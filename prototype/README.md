@@ -44,7 +44,15 @@ The runner rejects non-loopback Bolt endpoints and uses Liquibase Core and the N
 
 Set `SOURCE_STORE_ROOT` in the local `.env` to a directory outside this repository. The adapter streams input in bounded chunks, enforces `SOURCE_STORE_MAX_BYTES`, stores exact bytes under a scope-isolated SHA-256 content address, and verifies the object when it is read. It then atomically registers the `SourceItem` metadata and `IntakeReceipt` in Neo4j. Reusing the same key for the same caller and request returns the existing receipt; reusing it for a different source, scope, media type, provenance, or metadata is rejected. The receipt reserves a processing-run ID; M6 creates an actual parser `ProcessingRun` when processing starts.
 
-The local file adapter is for this single-host prototype. The `SourceStore` interface permits a later backend replacement. Neo4j and the filesystem do not share one transaction, so a failed Neo4j registration can leave an unreferenced blob; automatic garbage collection is intentionally not implemented in M5. Reconciliation and safe deletion remain governed by the later lifecycle/backup work.
+The local file adapter is for this single-host prototype. The `SourceStore` interface permits a later backend replacement. Neo4j and the filesystem do not share one transaction, so a failed Neo4j registration can leave an unreferenced blob. M5 includes an explicit, age-gated reconciliation command that checks Neo4j references while holding a shared object lock before deletion; it can also remove stale `.part` files. First run a preview, then run cleanup only when the output looks correct:
+
+```powershell
+. .\scripts\load-local-env.ps1
+uv run python .\scripts\reconcile-source-store.py --dry-run
+uv run python .\scripts\reconcile-source-store.py
+```
+
+The default grace period is 24 hours and can be changed with `SOURCE_STORE_ORPHAN_GRACE_SECONDS` or `--grace-seconds`. An orphan must first be at least 24 hours old, then remain unreferenced for another full 24-hour observation period; the earliest normal deletion is therefore about 48 hours after publication. Stale `.part` files are eligible after 24 hours. Cleanup is operator-invoked, not run automatically at service startup. A failed database registration can leave a blob until this command runs. A forced crash may leave a `.part` file; it is removed only after the grace period and only when no active intake holds its staging lock. Windows publication uses a no-replace write-through move when supported by the local filesystem. The prototype tests verify API behavior and local concurrency; they do not establish a universal hardware power-loss guarantee.
 
 For the full test suite including the live Neo4j integration test, load the local environment first:
 
