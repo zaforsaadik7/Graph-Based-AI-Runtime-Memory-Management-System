@@ -58,6 +58,7 @@ The exact application dependencies are pinned in `prototype/pyproject.toml` and 
 - **Pass:** Disabled Neo4j anonymous usage reporting in the local configuration; startup log no longer reports sending usage data.
 - **Pass:** `.env` is ignored by Git; `.venv`, Neo4j data/logs, and runtime binaries are outside the tracked source. No credential or database file is staged.
 - **Pass:** Local setup refuses Java, Neo4j, data, or log paths inside the repository; data and log directories must also be separate.
+- **Audit recheck:** Added executable PowerShell tests for each of the four path variables, checking both the repository root and a nested path. All eight rejection cases, one valid external-path case, and two overlapping data/log path cases pass. This caught and corrected a prior guard that checked only the `prototype/` subfolder instead of the full repository root.
 - **Pass:** The disposable connectivity check accepts only loopback Bolt URLs on port 7687 and refuses embedded credentials or remote hosts before opening a connection.
 - **Pass:** Architecture boundary review: only a process health endpoint exists; there is no model/TERRA call, memory write, graph API, or retrieval behavior.
 
@@ -87,7 +88,7 @@ The exact application dependencies are pinned in `prototype/pyproject.toml` and 
 - Added the `prototype/` package, test folders, local config template, dependency lock, and setup scripts. The local `.env`, JDK, Neo4j binaries, data, and logs are not tracked.
 - A first setup attempt exposed two setup defects: password initialization used the wrong Neo4j data path, and the initial socket binding was not sufficiently explicit. Both were corrected before the passing checks. The final initialization writes the matching external data path first; the final socket checks confirm loopback-only binds.
 
-M1 is complete. M2 may begin with the application module contracts and caller-scope types.
+M1 is complete. M2 is also complete; M3 — Versioned schemas and relation registry — is next. M1's repository-path guard was corrected during the M1–M2 consistency audit; the added regression tests are part of the current suite.
 
 ## Source references
 

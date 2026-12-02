@@ -23,7 +23,7 @@ Define the shared Python data contracts before storage, ingestion, retrieval, or
 - `directory_entries_for_access`: fail-closed filtering that returns cards only for an allowed directory-search operation and only within server-authorized scopes.
 - `record_scope_matches_sources`: requires a memory's scope to match every source scope at this baseline. This conservative rule rejects implicit scope widening or combining records from different scopes; any future explicit narrowing needs an approved scope relationship and tests.
 
-Top-level contract models are immutable and reject undeclared fields. Extensibility is confined to explicitly designated JSON payload/metadata/locator objects. Timestamps must include a timezone. Unknown source media types and unknown semantic payloads remain representable.
+Contract models and their nested JSON values are recursively immutable and reject undeclared top-level fields. JSON lists/dictionaries are frozen in memory and converted back to ordinary JSON arrays/objects when serialized. Extensibility is confined to explicitly designated JSON payload/metadata/locator objects. Timestamps must include a timezone. Unknown source media types and unknown semantic payloads remain representable.
 
 ## Scope and authority boundaries
 
@@ -31,7 +31,7 @@ These Python types represent trusted internal application state; later API code 
 
 M2 does not infer scope hierarchy. Where M2 can compare scopes, a memory or directory entry is eligible only when its scope ID appears in the server-authorized set. Source-to-record scope inheritance, source existence, grant freshness and authorization at graph transitions must be enforced by the later write/retrieval modules against authoritative records.
 
-Pydantic models are frozen at the field level. They are not a durable append-only store; M5/M10 must ensure that persisted source envelopes are immutable and corrections append a new source/revision instead of modifying the original.
+The in-memory contract prevents edits to both fields and nested JSON. It is not a durable append-only store; M5/M10 must still ensure that persisted source envelopes are immutable and corrections append a new source/revision instead of modifying the original.
 
 ## Checks
 
@@ -44,9 +44,27 @@ The test suite covers payload exclusivity (including explicit JSON null), JSON s
 - Real identity issuer/audience/signature validation and grant resolution remain M13/P-10 integration work; no local fake identity is being presented as production authorization.
 - Delegated agent action/tool permission remains the previously approved post-prototype extension; M2 only carries principal/client/delegation identity.
 
+## M1–M2 consistency audit correction
+
+The audit found and fixed two implementation/documentation gaps before proceeding to M3:
+
+1. The runtime path guard originally checked only the `prototype/` folder, while its documented rule said it checked the whole repository. It now checks the repository root itself and all descendants for each runtime path. Eight rejection cases, one valid external-path case, and two overlapping data/log cases are executable regression tests.
+2. Pydantic's frozen models did not by themselves freeze nested dictionaries and lists. Contract models now recursively freeze nested JSON while serializing back to ordinary JSON arrays and objects. Tests cover nested payload, provenance, and source-metadata mutation attempts and a JSON round trip.
+
+The M1 record also had an outdated sentence saying M2 could begin; it now says M2 is complete and M3 is next. The current implementation and status records agree.
+
 ## M2 result
 
-All 22 tests pass, including the 8 M1 regression checks. Ruff lint/format and lockfile checks pass. The checks were repeated in a clean virtual environment built from the committed lock. Detailed commands and commit hashes are in the module completion report and Git history.
+All 33 tests pass, including the M1 runtime and path-safety regression checks. Ruff lint/format and lockfile checks pass. The checks were repeated in a clean virtual environment built from the committed lock. Detailed commands and commit hashes are in the module completion report and Git history.
+
+## M1–M2 consistency audit correction
+
+The audit found and fixed two implementation/documentation gaps before proceeding to M3:
+
+1. The runtime path guard originally checked only the `prototype/` folder, while its documented rule said it checked the whole repository. It now checks the repository root itself and all descendants for each runtime path. Eight rejection cases and one valid external-path case are executable regression tests.
+2. Pydantic's frozen models did not by themselves freeze nested dictionaries and lists. Contract models now recursively freeze nested JSON while serializing back to ordinary JSON arrays and objects. Tests cover nested payload, provenance, and source-metadata mutation attempts and a JSON round trip.
+
+The M1 record also had an outdated sentence saying M2 could begin; it now says M2 is complete and M3 is next. The current implementation and status records agree.
 
 ### Commands run
 
@@ -59,12 +77,14 @@ uv run ruff format --check src tests scripts
 uv lock --check
 ```
 
-The same locked sync and checks were repeated in a fresh virtual environment under `%TEMP%`. All passed. No Neo4j or external model was needed for M2. The only service endpoint remains `GET /health` from M1.
+The same locked sync and checks were repeated in a fresh virtual environment under `%TEMP%`. All passed. No Neo4j or external model was needed for M2. The only service endpoint remains `GET /health` from M1. The consistency audit added 11 PowerShell-backed checks for the M1 runtime path guard and data/log separation, bringing the total suite to 33.
 
 ### Files changed
 
 - `prototype/src/memory_service/core/contracts.py`
 - `prototype/tests/unit/test_core_contracts.py`
+- `prototype/tests/security/test_runtime_setup_paths.py`
+- `prototype/scripts/load-local-env.ps1` (corrected repository-root path guard)
 - `prototype/pyproject.toml` and `prototype/uv.lock` (Pydantic is now a direct pinned dependency because the contracts import it directly)
 - `README.md` and `48_prototype_implementation_plan.md` (current module status)
 - This M2 module record.
@@ -74,5 +94,6 @@ The same locked sync and checks were repeated in a fresh virtual environment und
 - `2f616d0` — implement core memory and caller contracts, tests, and direct Pydantic pin.
 - `8849ec6` — record the M2 decisions and verification results.
 - `e390c4c` — update the repository status to M2 complete and M3 next.
+- Audit correction commits will be listed after they are pushed.
 
 All three commits were pushed to `origin/main`.
