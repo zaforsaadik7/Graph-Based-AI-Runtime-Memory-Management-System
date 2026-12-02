@@ -15,6 +15,7 @@ from memory_service.core.contracts import (
     ContractModel,
     EvidenceRef,
     GraphDirectoryEntry,
+    IntakeReceipt,
     JsonValue,
     LifecycleState,
     MemoryRecord,
@@ -40,6 +41,7 @@ from memory_service.core.relation_registry import (
 
 
 class NodeLabel(StrEnum):
+    INTAKE_RECEIPT = "IntakeReceipt"
     MEMORY_GRAPH = "MemoryGraph"
     GRAPH_DIRECTORY_ENTRY = "GraphDirectoryEntry"
     SOURCE_ITEM = "SourceItem"
@@ -830,6 +832,32 @@ def processing_run_from_properties(properties: dict[str, Any]) -> ProcessingRun:
     if properties.get("finished_at") is not None:
         kwargs["finished_at"] = _parse_datetime(properties["finished_at"])
     return ProcessingRun(**kwargs)
+
+
+def intake_receipt_properties(receipt: IntakeReceipt) -> dict[str, Any]:
+    return {
+        "intake_id": receipt.intake_id,
+        "source_id": receipt.source_id,
+        "processing_run_id": receipt.processing_run_id,
+        "scope_id": receipt.scope_id,
+        "request_fingerprint": receipt.request_fingerprint,
+        "status": receipt.status.value,
+        "received_at": _iso(receipt.received_at),
+        "status_updated_at": _iso(receipt.status_updated_at),
+    }
+
+
+def intake_receipt_from_properties(properties: dict[str, Any]) -> IntakeReceipt:
+    return IntakeReceipt(
+        intake_id=_required_string(properties, "intake_id"),
+        source_id=_required_string(properties, "source_id"),
+        processing_run_id=_required_string(properties, "processing_run_id"),
+        scope_id=_required_string(properties, "scope_id"),
+        request_fingerprint=_required_string(properties, "request_fingerprint"),
+        status=_required_string(properties, "status"),
+        received_at=_parse_datetime(_required_string(properties, "received_at")),
+        status_updated_at=_parse_datetime(_required_string(properties, "status_updated_at")),
+    )
 
 
 def directory_entry_properties(entry: GraphDirectoryEntry) -> dict[str, Any]:
