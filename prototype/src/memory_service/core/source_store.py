@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import re
 import secrets
@@ -153,6 +154,9 @@ class ContentAddressedFileStore:
                 break
             except FileExistsError:
                 lease.__exit__(None, None, None)
+            except BaseException:
+                lease.__exit__(None, None, None)
+                raise
         try:
             with os.fdopen(descriptor, "wb") as destination:
                 while chunk := stream.read(CHUNK_SIZE):
@@ -267,8 +271,9 @@ class ContentAddressedFileStore:
             raise SourceIntegrityError("orphan marker cannot be a symbolic link")
         try:
             marked_at = float(marker.read_text(encoding="ascii"))
-            if marked_at >= 0:
+            if math.isfinite(marked_at) and marked_at >= 0:
                 return marked_at
+            raise ValueError("orphan marker timestamp is outside the valid range")
         except FileNotFoundError:
             pass
         except ValueError:
@@ -288,7 +293,10 @@ class ContentAddressedFileStore:
         if marker.is_symlink():
             raise SourceIntegrityError("orphan marker cannot be a symbolic link")
         try:
-            return float(marker.read_text(encoding="ascii"))
+            marked_at = float(marker.read_text(encoding="ascii"))
+            if not math.isfinite(marked_at) or marked_at < 0:
+                raise ValueError("orphan marker timestamp is outside the valid range")
+            return marked_at
         except FileNotFoundError:
             return None
         except ValueError as error:
@@ -423,31 +431,34 @@ class _AdvisoryFileLock:
 
     def __enter__(self) -> _AdvisoryFileLock:
         self._file = self.path.open("a+b")
-        self._file.seek(0, os.SEEK_END)
-        if self._file.tell() == 0:
-            self._file.write(b"\0")
-            self._file.flush()
-        deadline = time.monotonic() + 60
-        while True:
-            try:
-                if sys.platform == "win32":
-                    import msvcrt
+        try:
+            self._file.seek(0, os.SEEK_END)
+            if self._file.tell() == 0:
+                self._file.write(b"\0")
+                self._file.flush()
+            deadline = time.monotonic() + 60
+            while True:
+                try:
+                    if sys.platform == "win32":
+                        import msvcrt
 
-                    self._file.seek(0)
-                    msvcrt.locking(self._file.fileno(), msvcrt.LK_NBLCK, 1)
-                else:
-                    import fcntl
+                        self._file.seek(0)
+                        msvcrt.locking(self._file.fileno(), msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
 
-                    fcntl.flock(self._file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-                return self
-            except (OSError, BlockingIOError) as error:
-                if time.monotonic() >= deadline:
-                    self._file.close()
-                    self._file = None
-                    raise TimeoutError(
-                        f"timed out acquiring source-store lock {self.path.name}"
-                    ) from error
-                time.sleep(0.05)
+                        fcntl.flock(self._file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    return self
+                except (OSError, BlockingIOError) as error:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(
+                            f"timed out acquiring source-store lock {self.path.name}"
+                        ) from error
+                    time.sleep(0.05)
+        except BaseException:
+            self._file.close()
+            self._file = None
+            raise
 
     def __exit__(self, exc_type, exc_value, traceback) -> None:
         if self._file is None:
