@@ -1,6 +1,6 @@
 # Prototype Implementation Plan
 
-**Status:** Full-scope implementation selected by the user on 2026-12-02; module plan active. M1 is underway; no application behavior has been implemented yet.
+**Status:** Full-scope implementation selected by the user on 2026-12-02; module plan active. M1 is complete; M2 is next. The only application behavior so far is the local health endpoint.
 **Plan date:** 2026-12-02 (Asia/Dhaka)
 **Governing architecture:** [`06_main_architecture.md`](06_main_architecture.md)
 **Detailed handoff:** [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md)
@@ -13,7 +13,7 @@ This plan turns the approved architecture into small, ordered, reviewable implem
 
 This plan does not change the approved architecture. In particular, it preserves the mandatory graph directory before node search, source-first storage, the approved typed record families, temporal/version links, bounded graph retrieval, the memory-provider/TERRA boundary, scope checks, lifecycle safeguards, and the P-15 evaluation protocol.
 
-The current GitHub repository is connected and contains the planning baseline. Repository setup is complete; application implementation has not started. Implementation starts only after the user reviews this plan and the explicit scope decision in Section 5.
+The GitHub repository is connected and contains the approved architecture, implementation plan, and active prototype. The user selected the full implementation path in Section 5. Work proceeds module by module, with checks and a report after each module.
 
 ## 2. Rules applied to every module
 
@@ -66,7 +66,7 @@ The modules below form the full approved implementation path. Several are too la
 | Module | Build | Main checks before completion |
 |---|---|---|
 | **M0 — Repository baseline (complete)** | GitHub repository connection, initial architecture/docs/corpus commit, ignore rules, current diagram export, and clean `main` tracking. | Confirm `main` tracks `origin/main`; confirm excluded paths are ignored; inspect pushed commit and working tree. Completed as commits `c320f5e` and `0dc8a8e`. |
-| **M1 — Runtime and local setup (in progress)** | Use the reviewed module contract in [`docs/implementation/modules/M1-runtime-setup.md`](docs/implementation/modules/M1-runtime-setup.md) to pin compatible versions; check the approved Neo4j Community ZIP + supported JDK; add dependency lock, local-only configuration template, safe start/stop instructions, and `.env.example`; keep secrets/database paths ignored. | Fresh environment can install dependencies; app reports configuration errors without leaking values; Neo4j can start/stop and the selected driver can connect; no network exposure beyond the approved local setup; version manifest is reproducible. |
+| **M1 — Runtime and local setup (complete)** | Python 3.12.16, FastAPI/Pydantic/Uvicorn, Neo4j Python driver, pytest/Ruff/HTTPX; Neo4j Community 5.26.34 with user-local Zulu JDK 21; locked dependencies; minimal loopback-only health API; local-only configuration and foreground Neo4j scripts. | Clean locked environment, unit test, Ruff, lock check, real API process, loopback socket checks, Neo4j version/edition and transactional rollback check passed. Full record: [`docs/implementation/modules/M1-runtime-setup.md`](docs/implementation/modules/M1-runtime-setup.md). |
 | **M2 — Core contracts and caller context** | Define typed Python/domain interfaces for `CallerContext`, `SourceItem`, `ProcessingRun`, `MemoryRecord`, `EvidenceRef`, graph-directory entries, policy/validation results, and operation status. Carry trusted scope through every operation from the start. | Schema round trips; missing/invalid scope fails closed; unknown media types are preserved; prohibited scope widening rejected; API-facing and storage-facing types agree with approved docs. |
 | **M3 — Versioned schemas and relation registry** | Encode approved Fact/Claim, Event, Preference, GoalOrPlan, and GenericRecord structures; separate record-schema versions from relation-registry versions and database-migration versions. Add named-role semantic frames and the approved Fact/Claim distinctions. | Fixtures cover negation, holder attribution, uncertainty, conditional/hypothetical mode, nested claims, extra-detail vs truth-scope qualifiers, time, and unknown values; invalid or unapproved predicates are rejected/pended; historical schema versions remain readable. |
 | **M4 — Neo4j layout, IDs, constraints, and migrations** | Implement stable app IDs, labels, graph/scope fields, authoritative record nodes, source/processing nodes, entity nodes, meaningful semantic projections, evidence/history links, directory cards, indexes and migration ledger. Keep extensible payload as canonical versioned JSON text. | Clean database migration; uniqueness and required-property checks; no reliance on Neo4j internal IDs; query parameters used; round-trip each record type; projection points to authoritative record/source; migration from an older schema preserves old interpretation. |
@@ -129,9 +129,9 @@ Each module uses this same record before and after coding:
 
 Only when every required check passes and the user has the report does the next dependent module start. A discovered architecture conflict stops that module; we report the evidence and discuss a correction rather than quietly changing the design.
 
-## 7. Proposed first implementation module
+## 7. Current implementation module
 
-After the user reviews and approves this plan and selects Option A or B, start with **M1 — Runtime and local setup**. It is a setup-only module: choose and verify the stack, pin dependencies, confirm Neo4j/JDK compatibility, prepare safe local configuration and startup instructions, and confirm the new package layout. It must not create memory-service behavior yet. The module report and passing setup checks come before M2.
+**M1 — Runtime and local setup is complete.** The next module is **M2 — Core contracts and caller context**. Define the shared data types and make caller scope explicit at every boundary before implementing writes or retrieval. M2 must not silently select an external identity provider.
 
 ## 8. Decisions that must be made before dependent code
 
@@ -156,4 +156,4 @@ Any recommendation for these choices will include the simplest compatible option
 
 ---
 
-**Approval gate:** This plan is awaiting user review. No M1 implementation work has started.
+**Execution status:** Full-scope implementation is underway. M1 is complete; M2 is the next module.
