@@ -8,6 +8,11 @@ import pytest
 guard = run_path(str(Path(__file__).parents[2] / "scripts" / "migration_guard.py"))
 EXPECTED_CHANGESETS = guard["EXPECTED_CHANGESETS"]
 validate_history = guard["validate_history"]
+EXPECTED_INDEXES = guard["EXPECTED_INDEXES"]
+
+
+def test_source_payload_reference_index_is_required_by_migration_postflight():
+    assert "source_payload_ref" in EXPECTED_INDEXES
 
 
 @pytest.mark.parametrize("count", range(len(EXPECTED_CHANGESETS) + 1))
