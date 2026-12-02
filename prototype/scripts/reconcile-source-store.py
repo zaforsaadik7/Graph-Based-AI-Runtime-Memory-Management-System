@@ -17,10 +17,16 @@ from memory_service.core.source_store import ContentAddressedFileStore
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--dry-run",
         action="store_true",
         help="report cleanup candidates without deleting files",
+    )
+    mode.add_argument(
+        "--apply",
+        action="store_true",
+        help="delete eligible files; without this flag the command only previews",
     )
     parser.add_argument(
         "--grace-seconds",
@@ -55,7 +61,7 @@ def main() -> int:
                 store,
                 repository,
                 grace_period_seconds=args.grace_seconds,
-            ).run(dry_run=args.dry_run)
+            ).run(dry_run=not args.apply)
         mode = "Dry run" if result.dry_run else "Cleanup"
         print(
             f"{mode} complete: checked {result.candidates_checked} old objects, "
