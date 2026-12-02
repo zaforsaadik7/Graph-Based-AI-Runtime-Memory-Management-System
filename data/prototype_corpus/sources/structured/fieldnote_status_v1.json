@@ -1,0 +1,19 @@
+{
+  "schema_version": "1",
+  "project": {
+    "id": "proj-41",
+    "name": "Fieldnote",
+    "aliases": [
+      "FN",
+      "Fieldnote Engineering"
+    ],
+    "owner_id": "person-104"
+  },
+  "service": {
+    "framework": "FastAPI",
+    "database": "PostgreSQL"
+  },
+  "unknown_field": {
+    "migration_ticket": "MIG-44"
+  }
+}

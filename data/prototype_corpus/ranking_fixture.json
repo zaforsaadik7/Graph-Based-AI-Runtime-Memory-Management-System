@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "memory_id": "RANK-COMMON-01",
+      "frequency": "high",
+      "importance": "ordinary",
+      "content": "Fieldnote uses FastAPI"
+    },
+    {
+      "memory_id": "RANK-RARE-01",
+      "frequency": "one-time",
+      "importance": "high",
+      "content": "Owner stable identifier is person-104",
+      "required_for_query": "Who owns Fieldnote?"
+    },
+    {
+      "memory_id": "RANK-IRRELEVANT-01",
+      "frequency": "high",
+      "importance": "ordinary",
+      "content": "Repeated weather small talk"
+    }
+  ],
+  "feedback_events": [
+    {
+      "memory_id": "RANK-RARE-01",
+      "event": "helpful_evidence_for_owner_query"
+    },
+    {
+      "memory_id": "RANK-COMMON-01",
+      "event": "retrieved_but_not_needed_for_owner_query"
+    }
+  ],
+  "expected": "For the owner query, preserve and retrieve the rare stable identifier when supported; frequency alone must not bury it or alter truth, graph edges, or retention. Retrieval feedback may change priority only."
+}

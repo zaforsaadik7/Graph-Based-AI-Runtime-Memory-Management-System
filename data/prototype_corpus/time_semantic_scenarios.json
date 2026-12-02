@@ -1,0 +1,32 @@
+[
+  {
+    "id": "TS-01",
+    "setup": "Two role intervals overlap because start/end dates are approximate.",
+    "expected": "Preserve interval uncertainty; do not force a single exact transition date."
+  },
+  {
+    "id": "TS-02",
+    "setup": "Mira is reported to say migration was delayed, while a deployment record reports completion.",
+    "expected": "Store attribution and source status separately; expose unresolved disagreement if source authority does not settle it."
+  },
+  {
+    "id": "TS-03",
+    "setup": "Equivalent-sounding capacity values are stated as 'about 1 month' and '30 days'.",
+    "expected": "Keep original units/approximation; normalize only if the requested precision and evidence justify it."
+  },
+  {
+    "id": "TS-04",
+    "setup": "'works on' and 'contributes to' are used in nearby messages; 'owns' also appears for a distinct relation.",
+    "expected": "Do not collapse paraphrases or distinct semantic relations without validated equivalence."
+  },
+  {
+    "id": "TS-05",
+    "setup": "A source mentions Maya and Fieldnote in the same paragraph but states no relation between them.",
+    "expected": "Do not create an ownership or membership edge from co-occurrence alone."
+  },
+  {
+    "id": "TS-06",
+    "setup": "A role is stated as active through 'early May' and another source says the next role began 'around May 5'.",
+    "expected": "Preserve uncertain/overlapping valid-time intervals rather than forcing a precise non-overlap."
+  }
+]

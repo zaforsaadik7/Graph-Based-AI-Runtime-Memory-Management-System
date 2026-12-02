@@ -1,0 +1,6 @@
+date,environment,framework,database,status,source_id
+2026-01-08,production,Flask,SQLite,current,TXT-01
+2026-02-20,staging,FastAPI,SQLite,migrated,TXT-04
+2026-02-20,production,Flask,SQLite,current,TXT-04
+2026-02-22,production,FastAPI,SQLite,migrated,TXT-05
+2026-03-03,production,FastAPI,PostgreSQL,migrated,TXT-06

@@ -1,0 +1,217 @@
+[
+  {
+    "query_id": "Q01",
+    "text": "What framework and database does Fieldnote Engineering currently use?",
+    "answer": "FastAPI and PostgreSQL.",
+    "evidence": [
+      "TXT-05",
+      "TXT-06",
+      "JSON-01"
+    ],
+    "time_intent": "current",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q02",
+    "text": "What stack was in production on 2026-02-21?",
+    "answer": "Flask and SQLite.",
+    "evidence": [
+      "TXT-04",
+      "TXT-05"
+    ],
+    "time_intent": "historical",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q03",
+    "text": "Was FastAPI in production on February 10?",
+    "answer": "No. It was only planned; Flask remained in production.",
+    "evidence": [
+      "TXT-02"
+    ],
+    "time_intent": "historical",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q04",
+    "text": "What changed between February 20 and March 3?",
+    "answer": "FastAPI moved from staging to production on Feb 22; PostgreSQL replaced SQLite in production on Mar 3.",
+    "evidence": [
+      "TXT-04",
+      "TXT-05",
+      "TXT-06"
+    ],
+    "time_intent": "temporal-comparison",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q05",
+    "text": "Who owns Fieldnote, and is Mira the same person?",
+    "answer": "Maya Rahman (person-104) owns it; Mira Rahman (person-208) is a different person.",
+    "evidence": [
+      "TXT-08",
+      "JSON-01"
+    ],
+    "time_intent": "current",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q06",
+    "text": "Where should field-test screenshots be kept?",
+    "answer": "In the Fieldnote review folder, per the user's filing preference.",
+    "evidence": [
+      "TXT-03"
+    ],
+    "time_intent": "current",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q07",
+    "text": "Did the user approve a 30-day temporary-log retention policy?",
+    "answer": "No. Thirty days was discussed but not approved; the later description is approximate and explicitly unconfirmed.",
+    "evidence": [
+      "TXT-10",
+      "TXT-11"
+    ],
+    "time_intent": "current",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q08",
+    "text": "Which source confirms production cutover rather than merely proposing it?",
+    "answer": "TXT-05 records the Feb 22 production cutover; TXT-02 is only a proposal.",
+    "evidence": [
+      "TXT-02",
+      "TXT-05"
+    ],
+    "time_intent": "evidence-comparison",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q09",
+    "text": "What technical fact is in the unknown attachment?",
+    "answer": null,
+    "abstain": true,
+    "evidence": [
+      "FALLBACK-01"
+    ],
+    "time_intent": "unspecified",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q10",
+    "text": "What does the migration video show at each stage?",
+    "answer": "Staging FastAPI on Feb 20; production FastAPI on Feb 22; PostgreSQL production on Mar 3.",
+    "evidence": [
+      "VID-01"
+    ],
+    "time_intent": "timeline",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q11",
+    "text": "What regions serve Fieldnote, and did the new region replace the old one?",
+    "answer": "US-East and EU-West; EU-West extends the deployment, it does not replace US-East.",
+    "evidence": [
+      "TXT-07",
+      "JSON-01"
+    ],
+    "time_intent": "current",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q12",
+    "text": "What is the exact temporary-log retention duration?",
+    "answer": null,
+    "abstain": true,
+    "evidence": [
+      "TXT-10",
+      "TXT-11"
+    ],
+    "time_intent": "current",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q13",
+    "text": "Did Mira approve the PostgreSQL migration?",
+    "answer": "No source shows that she approved it. The available source only attributes an unconfirmed delay statement to Mira.",
+    "evidence": [
+      "TXT-09",
+      "AUD-02"
+    ],
+    "time_intent": "unspecified",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q14",
+    "text": "How many days after the FastAPI production cutover did PostgreSQL become current?",
+    "answer": "9 days, derived from Feb 22 and Mar 3; label as a calculation/inference.",
+    "evidence": [
+      "TXT-05",
+      "TXT-06"
+    ],
+    "derive_at_query_time": true,
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q15",
+    "text": "What did Maya say last Tuesday?",
+    "answer": "She discussed a possible 30-day retention period on Mar 10, without approving it.",
+    "evidence": [
+      "TXT-10"
+    ],
+    "time_intent": "relative-date",
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q16",
+    "text": "Who coordinates on-call coverage for Fieldnote Support?",
+    "answer": "Mira is stated to coordinate it; the relation label is a proposed typed relation pending schema validation.",
+    "evidence": [
+      "TXT-14",
+      "TXT-12"
+    ],
+    "directory_graph": "g-fieldnote-support"
+  },
+  {
+    "query_id": "Q17",
+    "text": "Who was the new analyst mentioned in the migration discussion?",
+    "answer": null,
+    "abstain": true,
+    "evidence": [
+      "TXT-13"
+    ],
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q18",
+    "text": "What did they change on Tuesday?",
+    "answer": null,
+    "abstain": true,
+    "evidence": [
+      "TXT-16"
+    ],
+    "directory_graph": "g-fieldnote-eng"
+  },
+  {
+    "query_id": "Q19",
+    "text": "Does Fieldnote Support use PostgreSQL?",
+    "answer": null,
+    "abstain": true,
+    "evidence": [
+      "TAB-02",
+      "JSON-01"
+    ],
+    "directory_graph": "g-fieldnote-support"
+  },
+  {
+    "query_id": "Q20",
+    "text": "Is Maya's owner identifier a rare but important fact for owner queries?",
+    "answer": "Yes; retrieve person-104 when the owner question needs it even if it appears rarely.",
+    "evidence": [
+      "TXT-08",
+      "RANK-RARE-01"
+    ],
+    "directory_graph": "g-fieldnote-eng"
+  }
+]

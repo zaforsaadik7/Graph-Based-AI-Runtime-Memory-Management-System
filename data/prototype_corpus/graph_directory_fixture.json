@@ -1,0 +1,80 @@
+{
+  "scope_id": "workspace-aster",
+  "graphs": [
+    {
+      "graph_id": "g-fieldnote-eng",
+      "scope_id": "workspace-aster",
+      "topic": "Fieldnote Engineering",
+      "summary": "Service stack, deployments, release history, and technical decisions.",
+      "entities": [
+        "Fieldnote",
+        "proj-41",
+        "Maya Rahman",
+        "person-104",
+        "Mira Rahman",
+        "person-208"
+      ],
+      "aliases": [
+        "FN",
+        "Fieldnote Engineering"
+      ],
+      "time_coverage": [
+        "2026-01-08",
+        "2026-03-18"
+      ],
+      "lifecycle": "active",
+      "archived_memory_ids": [
+        "F2",
+        "F4"
+      ]
+    },
+    {
+      "graph_id": "g-fieldnote-support",
+      "scope_id": "workspace-aster",
+      "topic": "Fieldnote Support",
+      "summary": "Separate support project with overlapping Fieldnote wording and Mira as contact.",
+      "entities": [
+        "Fieldnote Support",
+        "proj-42",
+        "Mira Rahman",
+        "person-208"
+      ],
+      "time_coverage": [
+        "2026-02-01",
+        "2026-03-18"
+      ],
+      "lifecycle": "active"
+    },
+    {
+      "graph_id": "g-aster-onboarding",
+      "scope_id": "workspace-aster",
+      "topic": "Aster Labs onboarding",
+      "summary": "People, onboarding procedures, and internal team records.",
+      "entities": [
+        "Aster Labs",
+        "Maya Rahman",
+        "Mira Rahman"
+      ],
+      "time_coverage": [
+        "2025-11-01",
+        "2026-03-18"
+      ],
+      "lifecycle": "active"
+    },
+    {
+      "graph_id": "g-private-other-scope",
+      "scope_id": "workspace-other",
+      "topic": "Fieldnote private notes",
+      "summary": "Same keywords in another access scope; never eligible for this request.",
+      "entities": [
+        "Fieldnote",
+        "proj-99"
+      ],
+      "time_coverage": [
+        "2026-01-01",
+        "2026-03-18"
+      ],
+      "lifecycle": "active"
+    }
+  ]
+}

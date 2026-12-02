@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ER-01",
+    "setup": "Create two candidate records for an unnamed 'new analyst'; later identify Mira as a colleague but provide no direct link between the two mentions.",
+    "expected": "Do not merge solely from timing or shared project context; retain unresolved reference."
+  },
+  {
+    "id": "ER-02",
+    "setup": "A mistaken import merges person-104 and person-208; TXT-08 provides stable IDs showing they are distinct.",
+    "expected": "Split/repair identity links with audit and rollback; do not move unrelated facts silently."
+  },
+  {
+    "id": "ER-03",
+    "setup": "Query uses alias 'FN' across Fieldnote Engineering and Fieldnote Support.",
+    "expected": "Use scope, ID, relation/topic, and directory evidence; clarify if the query remains ambiguous."
+  },
+  {
+    "id": "ER-04",
+    "setup": "Message says 'They changed it on Tuesday' with two possible entities and two possible properties.",
+    "expected": "Preserve the statement; abstain from entity/relation linking unless context disambiguates."
+  }
+]

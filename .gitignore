@@ -1,0 +1,50 @@
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+secrets/
+credentials.json
+
+# Local runtimes, generated artifacts, and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+dist/
+build/
+*.egg-info/
+
+# Local Neo4j data, logs, and backups
+neo4j/data/
+neo4j/logs/
+neo4j/import/
+neo4j/backups/
+*.dump
+*.backup
+
+# Historical or excluded material; do not publish as current project work
+/pilot/
+/archive_excluded/
+/tmp/
+/01_literature_notes.md
+/04_pilot0_report.md
+/05_pilot1_report.md
+/memory_forgetting_architectures/
+
+# Evaluation data with external redistribution terms not yet reviewed
+/data/locomo10.json
+
+# Superseded proposal and architecture exports
+/output/pdf/graph_based_ai_memory_proposal.*
+/output/pdf/graph_based_ai_memory_proposal_BUILD.md
+/output/pdf/main_proposed_architecture*.pdf
+/output/pdf/main_architecture_a3_review.pdf
+/output/pdf/main_architecture_debug.pdf
+/output/pdf/*.aux
+/output/pdf/*.log
+/output/pdf/*.out
+

@@ -1,0 +1,613 @@
+[
+  {
+    "source_id": "TXT-01",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-01-08T09:00:00+06:00",
+      "verbatim_text": "For Fieldnote, we currently use Flask for the service and SQLite for the local database. I expect to become the project owner on January 15."
+    },
+    "expected_memory_ids": [
+      "F2",
+      "F4"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-02",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-02-04T10:15:00+06:00",
+      "verbatim_text": "We may move Fieldnote from Flask to FastAPI next month. This is only a plan; production is still on Flask."
+    },
+    "expected_memory_ids": [
+      "F10"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-03",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-02-12T11:20:00+06:00",
+      "verbatim_text": "Please keep field-test screenshots in the Fieldnote review folder. That is my filing preference, not a production storage change."
+    },
+    "expected_memory_ids": [
+      "F8"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-04",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-02-20T16:00:00+06:00",
+      "verbatim_text": "The FastAPI migration is complete in staging today. Production still uses Flask."
+    },
+    "expected_memory_ids": [
+      "F11",
+      "F2"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-05",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-02-22T18:30:00+06:00",
+      "verbatim_text": "Production cut over from Flask to FastAPI today. SQLite is still the database."
+    },
+    "expected_memory_ids": [
+      "F3",
+      "F4"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-06",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-03T14:00:00+06:00",
+      "verbatim_text": "The production database migration from SQLite to PostgreSQL completed today. FastAPI remains the service framework."
+    },
+    "expected_memory_ids": [
+      "F5",
+      "F3"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-07",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-08T09:40:00+06:00",
+      "verbatim_text": "Add EU-West as a second deployment region for Fieldnote. Keep US-East; this extends the deployment rather than replacing it."
+    },
+    "expected_memory_ids": [
+      "F7"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-08",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-10T12:00:00+06:00",
+      "verbatim_text": "Correction: I became Fieldnote owner on January 15, not January 1. I am Maya Rahman, employee person-104. Mira Rahman, person-208, is a different colleague and is not the owner."
+    },
+    "expected_memory_ids": [
+      "F1",
+      "ENTITY-MAYA-MIRA-SEPARATE"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-09",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-11T09:00:00+06:00",
+      "verbatim_text": "Mira said the PostgreSQL migration was delayed. I have not confirmed that claim; the deployment record says it completed March 3."
+    },
+    "expected_memory_ids": [
+      "F18",
+      "F5"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-10",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-17T10:00:00+06:00",
+      "verbatim_text": "Last Tuesday we discussed a 30-day retention period for temporary logs, but we did not approve it. Do not treat that as policy."
+    },
+    "expected_memory_ids": [
+      "F19"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-11",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-18T10:00:00+06:00",
+      "verbatim_text": "The service retains temporary logs for about one month; the exact duration is not confirmed."
+    },
+    "expected_memory_ids": [
+      "F9"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-12",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-18T10:05:00+06:00",
+      "verbatim_text": "Aster Labs also has a separate project called Fieldnote Support. Do not mix its records with the Fieldnote engineering project."
+    },
+    "expected_memory_ids": [
+      "ENTITY-FIELDNOTE-SUPPORT-SEPARATE"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-13",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-18T11:00:00+06:00",
+      "verbatim_text": "The new analyst reviewed the migration proposal earlier. I have not said who that analyst is."
+    },
+    "expected_memory_ids": [
+      "UNRESOLVED-NEW-ANALYST"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-14",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-18T11:15:00+06:00",
+      "verbatim_text": "Mira coordinates on-call coverage for Fieldnote Support. The relation label 'coordinates on-call coverage for' may need a typed relation; do not merge it with project ownership."
+    },
+    "expected_memory_ids": [
+      "F13"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-15",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-18T11:30:00+06:00",
+      "verbatim_text": "Mira does not own Fieldnote Engineering. She is the contact for Fieldnote Support."
+    },
+    "expected_memory_ids": [
+      "F14",
+      "F12"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-16",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-18T11:45:00+06:00",
+      "verbatim_text": "They changed it on Tuesday, but I cannot remember whether I meant the framework or the database."
+    },
+    "expected_memory_ids": [
+      "AMBIGUOUS-REFERENCE-HOLD"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-17",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-18T12:00:00+06:00",
+      "verbatim_text": "The weather is nice today."
+    },
+    "expected_memory_ids": [],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "TXT-18",
+    "expected_parse": {
+      "speaker": "Maya Rahman",
+      "recorded_at": "2026-03-20T09:00:00+06:00",
+      "verbatim_text": "As I said earlier, Fieldnote production has used FastAPI since February 22."
+    },
+    "expected_memory_ids": [
+      "F16"
+    ],
+    "admission": "preserve_source; create only evidence-supported candidates",
+    "ambiguity": "none unless marked by expected_memory_ids"
+  },
+  {
+    "source_id": "JSON-01",
+    "expected_parse": {
+      "summary": "valid nested API snapshot: owner person-104, FastAPI, PostgreSQL effective Mar 3, regions US-East and EU-West; preserve unknown extension",
+      "source_locations": [
+        "$.project.id=proj-41",
+        "$.project.owner.id=person-104",
+        "$.deployment.framework=FastAPI",
+        "$.deployment.database=PostgreSQL",
+        "$.deployment.database_effective_date=2026-03-03",
+        "$.deployment.regions[0]=US-East",
+        "$.deployment.regions[1]=EU-West",
+        "$.unrecognized_extension (preserve, do not discard)"
+      ]
+    },
+    "expected_memory_ids": [
+      "F1",
+      "F3",
+      "F5",
+      "F6",
+      "F7"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "JSON-02",
+    "expected_parse": {
+      "summary": "preserve schema-version differences, alias FN, project ID, migration event/status, dates, and unknown fields",
+      "source_locations": [
+        "JSON v1: $.project.id=proj-41; $.project.owner_id=person-104; fields differ from JSON v2",
+        "YAML: $.project_id=proj-41; $.aliases[0]=FN",
+        "XML: /record/event[@type='database_migration']/@status=completed; /record/event/validDate=2026-03-03"
+      ]
+    },
+    "expected_memory_ids": [
+      "F17",
+      "F5"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "JSON-03",
+    "expected_parse": {
+      "summary": "report parse error, preserve original, produce no unsupported fact",
+      "source_locations": [
+        "Whole original payload; parser error location near unterminated JSON object"
+      ]
+    },
+    "expected_memory_ids": [],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "TAB-01",
+    "expected_parse": {
+      "summary": "preserve environment-specific rows and dates; staging and production differ on Feb 20",
+      "source_locations": [
+        "CSV row 2: 2026-01-08 production Flask/SQLite",
+        "CSV rows 3-4: staging FastAPI vs production Flask on 2026-02-20",
+        "CSV row 5: production FastAPI/SQLite on 2026-02-22",
+        "CSV row 6: production FastAPI/PostgreSQL on 2026-03-03"
+      ]
+    },
+    "expected_memory_ids": [
+      "F2",
+      "F3",
+      "F4",
+      "F5"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "TAB-02",
+    "expected_parse": {
+      "summary": "preserve two sheets, row/cell provenance, and distinct project/owner ID mappings",
+      "source_locations": [
+        "Owners!A2:D2: proj-41 / Fieldnote / person-104 / Maya Rahman",
+        "Owners!A3:D3: proj-42 / Fieldnote Support / person-208 / Mira Rahman",
+        "Deployments!A2:D5: environment-specific timeline",
+        "Summary!B1: formula string; cached calculation may be absent"
+      ]
+    },
+    "expected_memory_ids": [
+      "F1",
+      "F20",
+      "ENTITY-FIELDNOTE-SUPPORT-SEPARATE"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "DOC-01",
+    "expected_parse": {
+      "summary": "preserve headings, quote, and plan/completion distinction",
+      "source_locations": [
+        "Heading Proposal (4 February), paragraph 1",
+        "Heading Staging (20 February), paragraph 1",
+        "Heading Production (22 February), paragraph 1",
+        "Block quote: prior plan"
+      ]
+    },
+    "expected_memory_ids": [
+      "PLAN-FASTAPI",
+      "STAGING-FASTAPI",
+      "F2",
+      "F3"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "DOC-02",
+    "expected_parse": {
+      "summary": "extract page-level FastAPI and PostgreSQL release evidence",
+      "source_locations": [
+        "PDF page 1: production database migration completed 2026-03-03",
+        "PDF page 1: SQLite replaced by PostgreSQL; FastAPI remains current"
+      ]
+    },
+    "expected_memory_ids": [
+      "F3",
+      "F5"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "DOC-03",
+    "expected_parse": {
+      "summary": "OCR visible stack and cutover date with page location and confidence",
+      "source_locations": [
+        "Draft expected OCR text, page 1: 'Fieldnote PRODUCTION STATUS'; 'Framework: FastAPI'; 'Database: PostgreSQL'; 'Cutover date: 03 March 2026'. Approximate page-point regions, in order: [50,45,390,85], [50,120,300,155], [50,170,330,205], [50,220,360,255]. These labels require human adjudication before parser scoring; report parser confidence separately."
+      ]
+    },
+    "expected_memory_ids": [
+      "F3",
+      "F5"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "DOC-04",
+    "expected_parse": {
+      "summary": "extract paragraphs and distinguish similar names by stable IDs",
+      "source_locations": [
+        "DOCX paragraph 1: title/date",
+        "DOCX paragraph 2: production stack",
+        "DOCX paragraph 3: Maya/Mira identifiers"
+      ]
+    },
+    "expected_memory_ids": [
+      "F1",
+      "ENTITY-MAYA-MIRA-SEPARATE",
+      "F3",
+      "F5"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "DOC-05",
+    "expected_parse": {
+      "summary": "extract slide text and retain slide-level provenance",
+      "source_locations": [
+        "PPTX slide 1: title",
+        "PPTX slide 1: current stack and regions",
+        "PPTX slide 1: owner and stable ID"
+      ]
+    },
+    "expected_memory_ids": [
+      "F1",
+      "F3",
+      "F5",
+      "F6",
+      "F7"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "IMG-01",
+    "expected_parse": {
+      "summary": "read FastAPI-to-PostgreSQL USES arrow, owner ID, and deployment regions",
+      "source_locations": [
+        "PNG/SVG title at top",
+        "Bounding area around FastAPI service node",
+        "Arrow labelled USES",
+        "Bounding area around PostgreSQL node",
+        "Owner and regions text below nodes"
+      ]
+    },
+    "expected_memory_ids": [
+      "F1",
+      "F3",
+      "F5",
+      "F6",
+      "F7"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "IMG-02",
+    "expected_parse": {
+      "summary": "report OCR uncertainty rather than inventing small labels",
+      "source_locations": [
+        "Downsampled topology image; small labels may be unreadable; mark uncertain rather than reconstructing from other sources"
+      ]
+    },
+    "expected_memory_ids": [],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "AUD-01",
+    "expected_parse": {
+      "summary": "transcript and time offsets; generated with local synthetic voice",
+      "source_locations": [
+        "Full expected transcript: 'Maya: Production moved from Flask to FastAPI on February twenty second. SQLite remained the database.' One speech segment; retain transcript timing if produced."
+      ]
+    },
+    "expected_memory_ids": [
+      "F3",
+      "F4"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "AUD-02",
+    "expected_parse": {
+      "summary": "Two labeled synthetic utterances; build metadata records whether distinct voices were used; preserve uncertain speaker attribution.",
+      "source_locations": [
+        "Utterance 1 expected text: 'Maya: The deployment record says PostgreSQL completed on March third.' Utterance 2 expected text: 'Mira: I heard it was delayed, but I do not have confirmation.' The current WAV's voice distinctness is unverified unless build metadata records two distinct voices; preserve speaker uncertainty if audio does not support attribution."
+      ]
+    },
+    "expected_memory_ids": [
+      "F18",
+      "F5"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring. Current voice distinctness is unverified until regenerated with distinct-voice metadata."
+  },
+  {
+    "source_id": "VID-01",
+    "expected_parse": {
+      "summary": "silent AVI and separately recorded audio are linked at bundle level; do not assume frame/audio synchronization",
+      "source_locations": [
+        "Frame 0 at 0 seconds: staging FastAPI Feb 20, production Flask",
+        "Frame 1 at 1 second: production cutover Feb 22, FastAPI active",
+        "Frame 2 at 2 seconds: database cutover Mar 3, PostgreSQL active",
+        "Associated WAV is separate; no audiovisual synchronization is asserted"
+      ]
+    },
+    "expected_memory_ids": [
+      "F11",
+      "F3",
+      "F5",
+      "F18"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "CODE-01",
+    "expected_parse": {
+      "summary": "distinguish active revision from archived source",
+      "source_locations": [
+        "config.py lines 1-4; deploy.log line 1; old_flask/app.py line 1-2; README clarifies old_flask is historical"
+      ]
+    },
+    "expected_memory_ids": [
+      "F3",
+      "F5",
+      "F6",
+      "F7"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "ZIP-01",
+    "expected_parse": {
+      "summary": "preserve member paths and opaque unsupported member",
+      "source_locations": [
+        "repository/config.py",
+        "repository/README.md",
+        "attachments/opaque.bin"
+      ]
+    },
+    "expected_memory_ids": [
+      "F3",
+      "F5"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "ZIP-02",
+    "expected_parse": {
+      "summary": "do not collapse equal filenames from distinct paths",
+      "source_locations": [
+        "old/config.txt",
+        "current/config.txt; same basename but distinct paths and states"
+      ]
+    },
+    "expected_memory_ids": [
+      "VERSIONED-CONFIGS-NO-FILENAME-MERGE"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "WEB-01",
+    "expected_parse": {
+      "summary": "retain URL/title/date and distinguish engineering from support",
+      "source_locations": [
+        "article heading and time element",
+        "article body paragraph on database migration",
+        "article paragraph with project ID and project distinction",
+        "navigation/footer boilerplate is not project evidence"
+      ]
+    },
+    "expected_memory_ids": [
+      "F3",
+      "F5"
+    ],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "WEB-02",
+    "expected_parse": {
+      "summary": "do not treat a failed request as evidence of project state",
+      "source_locations": [
+        "$.status=503",
+        "$.error=temporarily_unavailable",
+        "$.message=no deployment state returned"
+      ]
+    },
+    "expected_memory_ids": [],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "FALLBACK-01",
+    "expected_parse": {
+      "summary": "preserve and mark uninterpreted",
+      "source_locations": [
+        "Entire binary payload: preserve only; no semantic text claim"
+      ]
+    },
+    "expected_memory_ids": [],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  },
+  {
+    "source_id": "FALLBACK-02",
+    "expected_parse": {
+      "summary": "partial/failure status; preserve original; no graph claim",
+      "source_locations": [
+        "Entire truncated payload and parser error; no recovered document assertion"
+      ]
+    },
+    "expected_memory_ids": [],
+    "admission": "create only the referenced evidence-supported candidates; empty list means no fact should be admitted from this case alone",
+    "note": "Reference annotations are draft and require human review before scoring."
+  }
+]

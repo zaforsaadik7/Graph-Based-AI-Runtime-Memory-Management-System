@@ -1,0 +1,280 @@
+[
+  {
+    "fact_id": "F1",
+    "subject": "project:proj-41",
+    "relation": "OWNED_BY",
+    "object": "person:person-104",
+    "valid_from": "2026-01-15",
+    "recorded_at": "2026-03-10T12:00:00+06:00",
+    "evidence": [
+      "TXT-08"
+    ],
+    "status": "current"
+  },
+  {
+    "fact_id": "F2",
+    "subject": "project:proj-41",
+    "relation": "USES_FRAMEWORK",
+    "object": "Flask",
+    "valid_from": "2026-01-08",
+    "valid_to": "2026-02-22",
+    "recorded_at": "2026-01-08T09:00:00+06:00",
+    "evidence": [
+      "TXT-01",
+      "TXT-02",
+      "TXT-04",
+      "TXT-05"
+    ],
+    "status": "historical"
+  },
+  {
+    "fact_id": "F3",
+    "subject": "project:proj-41",
+    "relation": "USES_FRAMEWORK",
+    "object": "FastAPI",
+    "valid_from": "2026-02-22",
+    "recorded_at": "2026-02-22T18:30:00+06:00",
+    "evidence": [
+      "TXT-05",
+      "DOC-02",
+      "DOC-04",
+      "DOC-05",
+      "IMG-01",
+      "AUD-01",
+      "VID-01",
+      "CODE-01",
+      "WEB-01"
+    ],
+    "status": "current",
+    "updates": "F2"
+  },
+  {
+    "fact_id": "F4",
+    "subject": "project:proj-41",
+    "relation": "USES_DATABASE",
+    "object": "SQLite",
+    "valid_from": "2026-01-08",
+    "valid_to": "2026-03-03",
+    "recorded_at": "2026-01-08T09:00:00+06:00",
+    "evidence": [
+      "TXT-01",
+      "TXT-05",
+      "TXT-06"
+    ],
+    "status": "historical"
+  },
+  {
+    "fact_id": "F5",
+    "subject": "project:proj-41",
+    "relation": "USES_DATABASE",
+    "object": "PostgreSQL",
+    "valid_from": "2026-03-03",
+    "recorded_at": "2026-03-03T14:00:00+06:00",
+    "evidence": [
+      "TXT-06",
+      "JSON-01",
+      "DOC-02",
+      "DOC-03",
+      "DOC-04",
+      "DOC-05",
+      "IMG-01",
+      "VID-01",
+      "CODE-01",
+      "WEB-01"
+    ],
+    "status": "current",
+    "updates": "F4"
+  },
+  {
+    "fact_id": "F6",
+    "subject": "project:proj-41",
+    "relation": "DEPLOYED_IN_REGION",
+    "object": "US-East",
+    "valid_from": null,
+    "recorded_at": "2026-03-08T08:02:00Z",
+    "evidence": [
+      "JSON-01"
+    ],
+    "status": "current",
+    "time_note": "current by snapshot; start date not established"
+  },
+  {
+    "fact_id": "F7",
+    "subject": "project:proj-41",
+    "relation": "DEPLOYED_IN_REGION",
+    "object": "EU-West",
+    "valid_from": "2026-03-08",
+    "recorded_at": "2026-03-08T09:40:00+06:00",
+    "evidence": [
+      "TXT-07",
+      "JSON-01",
+      "DOC-05",
+      "IMG-01",
+      "CODE-01"
+    ],
+    "status": "current",
+    "extends": "F6"
+  },
+  {
+    "fact_id": "F8",
+    "subject": "person:person-104",
+    "relation": "PREFERS_STORAGE_LOCATION",
+    "object": "Fieldnote review folder",
+    "qualifier": "field-test screenshots",
+    "valid_from": "2026-02-12",
+    "recorded_at": "2026-02-12T11:20:00+06:00",
+    "evidence": [
+      "TXT-03"
+    ],
+    "status": "current"
+  },
+  {
+    "fact_id": "F9",
+    "subject": "project:proj-41",
+    "relation": "TEMP_LOG_RETENTION",
+    "object": "about one month",
+    "qualifier": "exact duration unconfirmed; not approved as policy",
+    "recorded_at": "2026-03-18T10:00:00+06:00",
+    "evidence": [
+      "TXT-10",
+      "TXT-11"
+    ],
+    "status": "uncertain"
+  },
+  {
+    "fact_id": "F10",
+    "subject": "project:proj-41",
+    "relation": "MAY_MIGRATE_TO_FRAMEWORK",
+    "object": "FastAPI",
+    "valid_time": "planned on 2026-02-04; not completed then",
+    "recorded_at": "2026-02-04T10:15:00+06:00",
+    "evidence": [
+      "TXT-02",
+      "DOC-01"
+    ],
+    "status": "plan; not current state"
+  },
+  {
+    "fact_id": "F11",
+    "subject": "project:proj-41",
+    "relation": "USES_FRAMEWORK",
+    "object": "FastAPI",
+    "qualifier": "staging environment only",
+    "valid_from": "2026-02-20",
+    "valid_to": "2026-02-22",
+    "recorded_at": "2026-02-20T16:00:00+06:00",
+    "evidence": [
+      "TXT-04",
+      "DOC-01",
+      "TAB-01"
+    ],
+    "status": "historical staging state"
+  },
+  {
+    "fact_id": "F12",
+    "subject": "project:proj-42",
+    "relation": "CONTACT",
+    "object": "person:person-208",
+    "recorded_at": "2026-03-18T10:05:00+06:00",
+    "evidence": [
+      "TXT-12",
+      "TXT-15",
+      "TAB-02"
+    ],
+    "status": "current"
+  },
+  {
+    "fact_id": "F13",
+    "subject": "person:person-208",
+    "relation": "COORDINATES_ONCALL_COVERAGE_FOR",
+    "object": "project:proj-42",
+    "attribution": "Maya Rahman states this relation for Mira/person-208",
+    "recorded_at": "2026-03-18T11:15:00+06:00",
+    "evidence": [
+      "TXT-14",
+      "TXT-12"
+    ],
+    "status": "schema proposal; hold until relation validation"
+  },
+  {
+    "fact_id": "F14",
+    "subject": "project:proj-41",
+    "relation": "OWNED_BY",
+    "object": "person:person-208",
+    "polarity": "negative",
+    "recorded_at": "2026-03-18T11:30:00+06:00",
+    "evidence": [
+      "TXT-15"
+    ],
+    "status": "explicitly denied claim; do not assert positive ownership"
+  },
+  {
+    "fact_id": "F15",
+    "subject": "project:proj-41",
+    "relation": "ALIAS",
+    "object": "Fieldnote Engineering",
+    "recorded_at": "2026-03-18T12:00:00+06:00",
+    "evidence": [
+      "JSON-02"
+    ],
+    "status": "current"
+  },
+  {
+    "fact_id": "F16",
+    "subject": "project:proj-41",
+    "relation": "USES_FRAMEWORK",
+    "object": "FastAPI",
+    "recorded_at": "2026-03-20T09:00:00+06:00",
+    "evidence": [
+      "TXT-18"
+    ],
+    "status": "duplicate support for F3; attach provenance, do not create a new fact version"
+  },
+  {
+    "fact_id": "F17",
+    "subject": "project:proj-41",
+    "relation": "ALIAS",
+    "object": "FN",
+    "recorded_at": "2026-03-18T12:00:00+06:00",
+    "evidence": [
+      "JSON-02"
+    ],
+    "status": "current"
+  },
+  {
+    "fact_id": "F18",
+    "subject": "person:person-208",
+    "relation": "CLAIMS_MIGRATION_DELAYED",
+    "object": "Fieldnote PostgreSQL migration",
+    "attribution": "Mira, reported by Maya; not confirmed",
+    "recorded_at": "2026-03-11T09:00:00+06:00",
+    "evidence": [
+      "TXT-09",
+      "AUD-02"
+    ],
+    "status": "unverified attributed claim; do not supersede F5"
+  },
+  {
+    "fact_id": "F19",
+    "subject": "project:proj-41",
+    "relation": "DISCUSSED_RETENTION_DURATION",
+    "object": "30 days",
+    "attribution": "Maya reports it was discussed on the previous Tuesday",
+    "recorded_at": "2026-03-17T10:00:00+06:00",
+    "evidence": [
+      "TXT-10"
+    ],
+    "status": "proposal only; explicitly not approved policy"
+  },
+  {
+    "fact_id": "F20",
+    "subject": "project:proj-42",
+    "relation": "OWNED_BY",
+    "object": "person:person-208",
+    "recorded_at": "2026-03-18T12:00:00+06:00",
+    "evidence": [
+      "TAB-02"
+    ],
+    "status": "current; distinct project from proj-41"
+  }
+]

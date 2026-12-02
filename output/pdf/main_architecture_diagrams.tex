@@ -1,0 +1,289 @@
+\documentclass[9pt]{article}
+\usepackage[a3paper,landscape,margin=12mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,xcolor,tikz,hyperref,enumitem}
+\usetikzlibrary{arrows.meta,calc,positioning,fit}
+\definecolor{navy}{HTML}{17324D}
+\definecolor{teal}{HTML}{147D78}
+\definecolor{pale}{HTML}{EEF4F7}
+\definecolor{softteal}{HTML}{E8F4F1}
+\definecolor{softgold}{HTML}{FBF3DE}
+\definecolor{softred}{HTML}{FBECEC}
+\definecolor{muted}{HTML}{526170}
+\hypersetup{colorlinks=true,urlcolor=teal}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\pagestyle{plain}
+\setlist[itemize]{leftmargin=1.3em,itemsep=2pt,topsep=2pt}
+
+\tikzset{
+  card/.style={draw=navy,fill=pale,rounded corners=1.5mm,line width=.65pt,
+    text width=8.55cm,minimum height=2.45cm,inner sep=4.5pt,align=left,
+    font=\fontsize{8}{9.2}\selectfont},
+  smallcard/.style={draw=teal,fill=softteal,rounded corners=1.5mm,line width=.65pt,
+    text width=5.85cm,minimum height=2.55cm,inner sep=4pt,align=left,
+    font=\fontsize{7.2}{8.3}\selectfont},
+  cachecard/.style={draw=teal,fill=softteal,rounded corners=1.5mm,line width=.65pt,
+    text width=7.5cm,minimum height=1.35cm,inner sep=4pt,align=center,
+    font=\fontsize{7.5}{8.5}\selectfont},
+  decisioncard/.style={card,draw=orange!75!black,fill=softgold},
+  warningcard/.style={card,draw=red!65!black,fill=softred},
+  arrow/.style={-{Stealth[length=1.7mm]},draw=navy,line width=.65pt},
+  sidearrow/.style={-{Stealth[length=1.6mm]},draw=teal,line width=.55pt,dashed},
+  warnarrow/.style={-{Stealth[length=1.6mm]},draw=red!70!black,line width=.6pt,dashed},
+  flowlabel/.style={font=\fontsize{6.7}{7.5}\selectfont,fill=white,inner sep=1.2pt,text=muted}
+}
+
+\newcommand{\doctitle}[2]{%
+  {\Large\bfseries\color{navy}#1}\par
+  {\small\color{muted}#2}\par\vspace{4mm}}
+\newcommand{\headbox}[2]{\textbf{#1}\par\vspace{1mm}#2}
+
+\begin{document}
+
+% -----------------------------------------------------------------------------
+% Diagram 1: graph construction and lifecycle
+% -----------------------------------------------------------------------------
+\doctitle{1. Conversation, graph construction, and memory lifecycle}
+  {Domain-general shared memory. Read the numbered core path as a four-row zig-zag; companion stores and lifecycle controls are aligned underneath it.}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Row 1: left to right
+  \node[card] (W1) at (4.4,8.4) {\headbox{01 | Conversation and permitted sources}{Conversation-driven memory for one or more LLM clients; heterogeneous source intake. Action/tool/procedure memory for autonomous agents is deferred until after prototype experiments.}};
+  \node[card] (W2) at (14.0,8.4) {\headbox{02 | Shared memory API}{One authorized interface with effective caller/scope rules and approved concurrent-write policy (P-10.1--P-10.4). API/identity configuration, implementation, integration, and adversarial verification remain.}};
+  \node[card] (W3) at (23.6,8.4) {\headbox{03 | Detect, parse, and preserve source}{Choose the best validated family parser; ensemble only when measured benefit justifies cost. Preserve original source, IDs, time, scope, and parser status. Unsupported/failed inputs remain source-only or GenericRecord, without invented facts. [Zep / Graphiti]}};
+  \node[card] (W4) at (33.2,8.4) {\headbox{04 | Automated extraction}{LLM proposes entities, facts, events, meaningful semantic relations, qualifiers, and time. [Mem0] [A-MEM]}};
+  \draw[arrow] (W1.east)--(W2.west);
+  \draw[arrow] (W2.east)--(W3.west);
+  \draw[arrow] (W3.east)--(W4.west);
+
+  % Row 2: right to left
+  \node[card] (W5) at (33.2,3.6) {\headbox{05 | Propose and manage the schema}{Propose relation/schema types, normalize synonyms, version the schema, and validate constraints and retrieval usefulness. Uncertain schema changes stay provisional or are held for review.}};
+  \node[card] (W6) at (23.6,3.6) {\headbox{06 | Resolve entities carefully}{Match stable IDs first, then aliases and context; use LLM evidence comparison for ambiguous candidates. If identity is uncertain, keep entities separate or abstain. This reduces errors but cannot eliminate them. [Mem0] [A-MEM]}};
+  \node[card] (W7) at (14.0,3.6) {\headbox{07 | Validate each candidate}{Check source support, relation meaning, time, access scope, and confidence before writing.}};
+  \node[decisioncard] (W8) at (4.4,3.6) {\headbox{08 | P-06.4 write-admission gate}{Accept, reject, hold, quarantine, defer, or route for review. Only accepted, supported candidates proceed to commit; uncertain links are not promoted. Numeric thresholds remain test-gated.}};
+  \draw[arrow] (W4.south)--(W5.north);
+  \draw[arrow] (W5.west)--(W6.east);
+  \draw[arrow] (W6.west)--(W7.east);
+  \draw[arrow] (W7.west)--(W8.east);
+
+  % Row 3: accepted write path and audit branch
+  \node[card] (W9) at (4.4,-1.2) {\headbox{09 | Commit to the semantic graph}{Nodes represent entities, facts, events, and source-linked records; edges express meanings such as FRIEND\_OF, WORKS\_ON, or USES. Use a common core with typed extensions when needed. One logical graph is a durable topic/work area within authorized scope.}};
+  \node[card] (W10) at (14.0,-1.2) {\headbox{10 | Track time and memory links}{Store valid time (when true) and recorded time (when learned). UPDATES changes the current state while retaining the prior version; EXTENDS adds detail while both records remain valid. [Zep / Graphiti] [Supermemory Graph Memory]}};
+  \node[card] (W11) at (23.6,-1.2) {\headbox{11 | Refresh the graph directory and indexes}{Each graph card summarizes names/aliases, relation types, time coverage, scope, and active/archive status. Search this directory before searching graph nodes. Maintain lexical, semantic, and identifier indexes. [Team graph-directory design]}};
+  \draw[arrow] (W8.south)--node[flowlabel,left]{Accept} (W9.north);
+  \draw[arrow] (W9.east)--(W10.west);
+  \draw[arrow] (W10.east)--(W11.west);
+
+  % Companion stores and lifecycle controls
+  \node[smallcard] (W12) at (3.2,-6.6) {\headbox{12 | Audit and rollback}{Keep source evidence and version history. After review, restore a prior valid version and refresh indexes/directory, or keep the current version.}};
+  \node[smallcard] (W13) at (9.7,-6.6) {\headbox{13 | Usefulness after retrieval}{Query fit and past value prioritize retrieval; protect rare facts. Ranking does not change truth, edges, or retention. [AMV-L] [MEMOIR] Feeds Diagram 2.}};
+  \node[smallcard] (SOURCE) at (16.2,-6.6) {\headbox{Source store}{Preserve raw conversation/source text, turn/span IDs, timestamps, and access scope so evidence can be reviewed or restored.}};
+  \node[smallcard] (INDEX) at (22.7,-6.6) {\headbox{Graph and search indexes}{Store semantic graph records plus lexical, semantic, and identifier indexes; refresh the directory card when state changes.}};
+  \node[smallcard] (W14) at (29.2,-6.6) {\headbox{14 | Active and archived states}{P-09 archive is reversible and distinct from deletion. Preserve historical access; low score or age alone never triggers permanent deletion. Operational thresholds require calibration.}};
+  \node[smallcard] (DELETE) at (35.7,-6.6) {\headbox{15 | P-09 deletion and restore}{Only user request or retention rule. Revoke retrieval immediately; verify cleanup across graph, source, indexes, caches, and jobs. Replay deletion ledger/suppression before restore exposure. Backup expiry follows policy; scoped future no-store is separate.}}
+;
+  \draw[sidearrow] (W9.south)--(W12.north);
+  \draw[sidearrow] (W11.south)--(INDEX.north);
+\end{tikzpicture}
+\end{center}
+\vfill
+{\footnotesize\color{muted}P-09 keeps archive/restore/rollback reversible and separate from deletion. Physical backup expiry follows approved retention policy; no-store suppression is a separate scoped control. P-14 records content-minimal cost, latency, stage, and outcome events under P-10/P-09 controls. The graph directory routes retrieval; Merkle trees are not used for search.}
+\newpage
+
+% -----------------------------------------------------------------------------
+% Diagram 2: query and answer
+% -----------------------------------------------------------------------------
+\doctitle{2. Query routing, selective retrieval, and answer}
+  {The directory is searched first. The live path is numbered; the cache and GraphRAG paths are conditional branches.}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Row 1
+  \node[card,text width=11.2cm] (Q1) at (6,8.8) {\headbox{01 | Authenticate; receive the question}{Derive effective scope from trusted identity; fail closed if uncertain. Then read the user's current question and conversational context.}};
+  \node[card,text width=11.2cm] (Q2) at (19,8.8) {\headbox{02 | Understand what is being asked}{Identify entities or unique IDs, requested relation, answer type, and current-versus-historical time intent.}};
+  \node[card,text width=11.2cm] (Q3) at (32,8.8) {\headbox{03 | Search the graph directory}{Use the searchable directory card at the beginning of the graph collection to find candidate graph(s) before searching graph nodes. [Team graph-directory design]}};
+  \draw[arrow] (Q1.east)--(Q2.west);
+  \draw[arrow] (Q2.east)--(Q3.west);
+
+  % Row 2: right to left
+  \node[card,text width=11.2cm] (Q4) at (32,4.2) {\headbox{04 | Select authorized graph(s)}{Select up to three provisional topic/work-area graphs from the directory; expand only when needed. Note active/archive state. Route before every node search.}};
+  \node[card,text width=11.2cm] (Q5) at (19,4.2) {\headbox{05 | Memory provider and TERRA adapter}{The provider executes ID/lexical/semantic search, temporal selection, bounded graph traversal, and provenance. TERRA may plan/request bounded evidence expansion; provider executes it. TERRA generates and grades, not graph-searches.}};
+  \node[card,text width=11.2cm] (Q6) at (6,4.2) {\headbox{06 | Optional versioned cache}{After directory routing, check the cache within selected graph scope. A valid/fresh entry supplies evidence at step 10; disabled, missing, or stale cache goes to live graph search at step 07.}}
+;
+  \draw[arrow] (Q3.south)--(Q4.north);
+  \draw[arrow] (Q4.west)--(Q5.east);
+  \draw[arrow] (Q5.west)--(Q6.east);
+  \node[cachecard] (GR) at (19,1.35) {\textbf{Last-resort candidate:} only after a scoped TERRA adapter is documented infeasible; compare GraphRAG and return for separate approval. Not an automatic switch. [GraphRAG]};
+  \draw[sidearrow] (Q5.south)--(GR.north);
+
+  % Row 3: live graph retrieval left to right
+  \node[card,text width=11.2cm] (Q7) at (6,-1.55) {\headbox{07 | Find starting nodes}{Combine identifier, lexical, and semantic search inside selected graph(s). Include archived evidence when relevant to the query or time intent.}};
+  \node[card,text width=11.2cm] (Q8) at (19,-1.55) {\headbox{08 | Optional related-memory traversal}{Follow only useful semantic, UPDATES, and EXTENDS links. Bound traversal by scope, evidence support, token budget, and latency.}};
+  \node[card,text width=11.2cm] (Q9) at (32,-1.55) {\headbox{09 | Filter and rank evidence}{Rank by query and time fit, source support, path usefulness, and past value; protect rare facts. Ranking changes retrieval priority only. [AMV-L] [MEMOIR]}};
+  \draw[arrow] (Q6.south)--node[flowlabel,left]{disabled / miss / stale} (Q7.north);
+  \draw[arrow] (Q7.east)--(Q8.west);
+  \draw[arrow] (Q8.east)--(Q9.west);
+
+  % Row 4: answer preparation and grading, right to left
+  \node[card,text width=11.2cm] (Q10) at (32,-6.2) {\headbox{10 | Prepare evidence and authorize handoff}{Package source IDs, dates, relation paths, and expandable passages. Acquire/revalidate P-10 exposure permits before each TERRA handoff; preserve access to rare evidence. [MemGPT / Letta]}}
+;
+  \node[card,text width=11.2cm] (Q11) at (19,-6.2) {\headbox{11 | Generate an evidence-based answer}{TERRA-integrated LLM answers from selected evidence. DERIVES is computed only when the query requires it, labeled as inference, and accompanied by its evidence trail. [Supermemory Graph Memory: adapted]}};
+  \node[card,text width=11.2cm] (Q12) at (6,-6.2) {\headbox{12 | Grade the answer with TERRA}{Check source support, citations, and current/historical time fit. If more evidence is needed, return to step 07; if still unsupported, revise or abstain. No separate second contradiction checker is added.}}
+;
+  \draw[arrow] (Q9.south)--(Q10.north);
+  \draw[arrow] (Q10.west)--(Q11.east);
+  \draw[arrow] (Q11.west)--(Q12.east);
+
+  % Outcomes row
+  \node[smallcard] (Q13) at (6,-10.65) {\headbox{13 | Revalidate and respond}{Recheck authorization before returning; provide grounded sources and uncertainty.}};
+  \node[smallcard] (Q14) at (19,-10.65) {\headbox{Revise or abstain}{If evidence remains insufficient, revise the answer or say that the memory does not support it.}}
+;
+  \node[smallcard] (Q15) at (32,-10.65) {\headbox{Next user turn}{Memory-worthy new information re-enters the write/admission path in Diagram 1.}}
+;
+  \draw[arrow] (Q12.south)--node[flowlabel,left]{supported} (Q13.north);
+  \draw[warnarrow] (Q12.south east) to[out=-35,in=145] node[flowlabel,above]{unsupported} (Q14.north west);
+  \draw[sidearrow] (Q12.west)-- ++(-.25,0) |- (Q7.west);
+  \draw[sidearrow] (Q13.south) .. controls (6,-12.15) and (32,-12.15) .. node[flowlabel,below]{next user turn} (Q15.south);
+\end{tikzpicture}
+\end{center}
+\vfill
+{\footnotesize\color{muted}A stale/uncertain cache is a miss and falls back to live retrieval. P-08 changes retrieval priority only. P-10 authorization/exposure permits apply to evidence handoffs; P-14 traces content-minimal costs and outcomes.}
+\newpage
+
+% -----------------------------------------------------------------------------
+% Diagram 3: background consolidation and query memory
+% -----------------------------------------------------------------------------
+\doctitle{3. Background maintenance and recurring-question memory}
+  {These modules are included in the proposed system but remain in shadow/test mode until they pass independent and full-architecture tests.}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Main review flow
+  \node[card] (M1) at (4.4,8.8) {\headbox{01 | Trigger}{Recent conversation, graph update, or repeated grounded question.}};
+  \node[card] (M2) at (14.0,8.8) {\headbox{02 | Queue review without interrupting conversation}{Run the maintenance task asynchronously while the conversation continues. This summarizes conversational memory, not autonomous agent actions. [Mem0] [Zep / Graphiti]}};
+  \node[card] (M3) at (23.6,8.8) {\headbox{03 | Review and consolidate candidates}{Inspect recent conversations and graph memories for duplicates and safe reorganization.}}
+;
+  \draw[arrow] (M1.east)--(M2.west);
+  \draw[arrow] (M2.east)--(M3.west);
+
+  % Candidate types and tests
+  \node[card] (M4) at (4.4,4.3) {\headbox{04a | Conversation-derived summary candidate}{Keep source links. Separate direct statements from cross-record interpretation; pass through ordinary validation and write admission.}}
+;
+  \node[card] (M5) at (23.6,4.3) {\headbox{04b | Recurring-question cache}{Prepare concise evidence for repeated query types. Store source IDs, source versions, and scope; it does not replace the graph or directory.}}
+;
+  \node[card] (M6) at (14.0,4.3) {\headbox{05 | Test each module on its own}{Compare each candidate module with the current architecture before enabling it.}}
+;
+  \draw[arrow] (M3.south west) to[out=-135,in=90] (M4.north);
+  \draw[arrow] (M3.south east) to[out=-45,in=90] (M5.north);
+  \draw[arrow] (M4.east)--(M6.west);
+  \draw[arrow] (M5.west)--(M6.east);
+
+  % Full system test and activation gate
+  \node[card] (M7) at (14.0,-0.5) {\headbox{06 | Test passing modules in the full architecture}{Use held-out conversations and measure answer/evidence quality, stale-answer rate, traceability, tokens, latency, and maintenance cost.}}
+;
+  \node[decisioncard] (M8) at (14.0,-4.7) {\headbox{07 | Pass both tests?}{Enable only after independent and integrated tests show repeatable value without unacceptable regressions.}}
+;
+  \node[card] (M9) at (14.0,-8.7) {\headbox{08 | Enable passing modules}{Passing features become available on their specified write or retrieval paths.}}
+;
+  \node[warningcard] (M14) at (23.6,-4.7) {\headbox{Revise or keep disabled}{If either test fails, revise the module or leave it out of active operation.}}
+;
+  \draw[arrow] (M6.south)--(M7.north);
+  \draw[arrow] (M7.south)--(M8.north);
+  \draw[arrow] (M8.south)--node[flowlabel,left]{Pass} (M9.north);
+  \draw[warnarrow] (M8.east)--node[flowlabel,above]{Needs revision} (M14.west);
+
+  % Outputs and invalidation lane
+  \node[smallcard] (M10) at (4.4,-8.7) {\headbox{Experience summary to Diagram 1}{Re-enter the main schema, entity resolution, source validation, time/scope checks, and write-admission gate.}}
+;
+  \node[smallcard] (M11) at (23.6,-8.7) {\headbox{Cache to Diagram 2}{Check only after directory routing; keep the supporting evidence trace available.}}
+;
+  \node[card] (M15) at (33.2,8.8) {\headbox{Graph source/version changes}{A relevant source update, status change, or deletion can invalidate a cached answer.}}
+;
+  \node[card] (M12) at (33.2,4.3) {\headbox{Mark cache stale}{Relevant UPDATE, EXTENDS, deletion, or source-version change invalidates affected cache entries.}}
+;
+  \node[card] (M13) at (33.2,-0.5) {\headbox{Fall back to live graph retrieval}{Stale, disabled, or missing cache means live graph search in Diagram 2. TTL is only a backup refresh rule.}}
+;
+  \node[smallcard] (LIVEQUERY) at (33.2,-4.7) {\headbox{Live retrieval path}{Return to Diagram 2 and use the live graph search/traversal path.}}
+;
+  \draw[sidearrow] (M9.west) to[out=180,in=-45] node[flowlabel,above]{experience} (M10.north east);
+  \draw[sidearrow] (M9.east) to[out=0,in=-135] node[flowlabel,above]{recurring query} (M11.north west);
+  \draw[arrow] (M15.south)--(M12.north);
+  \draw[arrow] (M12.south)--(M13.north);
+  \draw[arrow] (M13.south)--(LIVEQUERY.north);
+\end{tikzpicture}
+\end{center}
+\vfill
+{\footnotesize\color{muted}A summary that passes testing still uses source IDs and versions. Experience summaries are checked as memory writes; recurring-query summaries are caches and become misses when stale.}
+\newpage
+
+% -----------------------------------------------------------------------------
+% Diagram 4: research evaluation
+% -----------------------------------------------------------------------------
+\doctitle{4. Offline research evaluation}
+  {Evaluation tests where the architecture helps, where it fails, and whether any efficiency gain survives full lifecycle accounting.}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[card] (E1) at (4.4,5.3) {\headbox{01 | Approved evaluation workloads}{LongMemEval-S primary; LoCoMo secondary; MemConflict conditional on rights and label audit; held-out query stream supplement; P-18 regression/fault only; MemoryAgentBench after agent extension. Runtime memory remains conversation-driven.}}
+;
+  \node[card] (E2) at (14.0,5.3) {\headbox{02 | Compare suitable systems}{Matched source/full-history, BM25, dense/hybrid, MemGPT/Letta, Mem0, Zep/Graphiti, A-MEM, and feasible graph-memory baselines. GraphRAG only after documented TERRA-adapter infeasibility and separate approval.}}
+;
+  \node[card] (E3) at (23.6,5.3) {\headbox{03 | Keep the comparison fair}{Hold answer model, judge, context budget, and data split comparable across systems.}}
+;
+  \node[card] (E4) at (33.2,5.3) {\headbox{04 | Approved confirmatory scoring}{Primary targeted result: unweighted LongMemEval-S mean over multi-session, temporal-reasoning, and knowledge-update. Show each component; overall accuracy and safety/integrity are mandatory guards. Report other categories and cross-model checks separately.}}
+;
+  \draw[arrow] (E1.east)--(E2.west);
+  \draw[arrow] (E2.east)--(E3.west);
+  \draw[arrow] (E3.east)--(E4.west);
+  \node[card] (E5) at (33.2,0.1) {\headbox{05 | Count total lifecycle cost}{Include ingestion, updates, consolidation, retrieval, answer generation, and grading; also measure token use and latency.}}
+;
+  \node[card] (E6) at (23.6,0.1) {\headbox{06 | Test robustness and components}{Measure scaling, archive recovery, stale-cache errors; run ablations, repeated trials, uncertainty estimates, and test-gated module checks.}}
+;
+  \node[card] (E7) at (14.0,0.1) {\headbox{07 | Report evidence, not assumptions}{Describe where the architecture helps and fails, and make only claims supported by the results.}}
+;
+  \draw[arrow] (E4.south)--(E5.north);
+  \draw[arrow] (E5.west)--(E6.east);
+  \draw[arrow] (E6.west)--(E7.east);
+\end{tikzpicture}
+\end{center}
+\vspace{1mm}
+\begin{minipage}[t]{0.49\textwidth}
+\small\textbf{Research boundary}\par
+Pilot 1 tested extracted facts, not graph traversal. Its temporal result motivates further tests but does not prove graph benefit. Runtime memory is conversation-driven; public benchmarks are evaluation workloads, not a required runtime corpus. One logical graph represents a durable topic/work area in authorized scope. Agent action/tool/procedure memory is required post-prototype work. Novelty and Q1 publication are not guaranteed.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\small\textbf{Cost and result reporting}\par
+Separate retrieval cost from ingestion, updates, background maintenance, answer generation, and grading. Token savings alone do not establish lower total cost. Report repeated-run variation and ablations; test auxiliary modules alone and again with the full architecture.
+\end{minipage}
+\newpage
+
+% -----------------------------------------------------------------------------
+% Source labels used on the diagrams
+% -----------------------------------------------------------------------------
+\doctitle{Source key for diagram labels}
+  {Short names appear next to the architecture components they inform. The labels identify related work; they do not claim that the full systems are adopted.}
+\begin{minipage}[t]{0.49\textwidth}
+\small
+\begin{itemize}
+  \item \textbf{Mem0} -- ``Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory.'' Informs automated extraction and memory management.
+  \item \textbf{A-MEM} -- ``A-MEM: Agentic Memory for LLM Agents.'' Informs dynamic memory linking.
+  \item \textbf{Zep / Graphiti} -- ``Zep: A Temporal Knowledge Graph Architecture for Agent Memory'' and the Graphiti repository. Informs provenance and time-aware graph memory.
+  \item \textbf{Supermemory Graph Memory} -- Documentation's UPDATES, EXTENDS, and DERIVES links. DERIVES is adapted to happen at query time and remain labeled as inference.
+  \item \textbf{AMV-L} -- Emmanuel Bamidele, AMV-L: Lifecycle-Managed Agent Memory for Tail-Latency Control in Long-Running LLM Systems (arXiv:2603.04443). Informs value-aware lifecycle and bounded working sets.
+  \item \textbf{MEMOIR} -- Mayank Anand et al., MEMOIR: A Training-Free Memory Lifecycle for Long-Horizon LLM Agents (arXiv:2611.07631). Informs evidence-screened consolidation and post-use utility updates; preprint, not presented as peer-reviewed.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\small
+\begin{itemize}
+  \item \textbf{MemGPT / Letta} -- ``MemGPT: Towards LLMs as Operating Systems.'' Informs selective context use; the complete paging architecture is not adopted.
+  \item \textbf{TERRA repository} -- \href{https://github.com/zaforsaadik7/TERRA-Temporal-Evolution-and-Reasoning-Trace-RAG}{GitHub repository}; planned adapter for query planning, answer generation, and LLM grading. The memory provider owns graph retrieval.
+  \item \textbf{GraphRAG} -- ``From Local to Global: A Graph RAG Approach to Query-Focused Summarization.'' Last-resort option only after documented adapter infeasibility and separate approval.
+  \item \textbf{LongMemEval} -- Di Wu et al., LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory (ICLR 2025). Approved primary benchmark is LongMemEval-S.
+  \item \textbf{LoCoMo} -- Adyasha Maharana et al., Evaluating Very Long-Term Conversational Memory of LLM Agents (ACL 2024). Approved secondary benchmark; uncertainty is clustered by conversation.
+  \item \textbf{Team graph-directory design} -- Searchable per-graph catalog confirmed in the project discussion; not attributed to Merkle trees.
+\end{itemize}
+\end{minipage}
+
+\vfill
+{\footnotesize\color{muted}This is a diagram supplement to the accepted working architecture, not a claim of experimental validation. Benchmark roles and architecture decisions shown here are approved; exact thresholds, concrete provider/model versions, implementation, and test results remain execution work.}
+
+\end{document}

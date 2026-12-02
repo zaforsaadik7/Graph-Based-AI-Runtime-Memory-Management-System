@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record id="evt-0303" recordedAt="2026-03-03T14:00:00+06:00">
+  <project id="proj-41">Fieldnote</project><event type="database_migration" status="completed">
+    <from>SQLite</from><to>PostgreSQL</to><validDate>2026-03-03</validDate>
+  </event><source>Maya Rahman</source>
+</record>

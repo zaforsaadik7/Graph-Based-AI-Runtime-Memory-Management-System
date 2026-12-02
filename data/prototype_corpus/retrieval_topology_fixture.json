@@ -1,0 +1,157 @@
+{
+  "purpose": "Directory routing, anchor search, bounded traversal, path cycles, hub control, and access-scope fixtures.",
+  "graphs": [
+    {
+      "graph_id": "g-fieldnote-eng",
+      "scope_id": "workspace-aster",
+      "nodes": [
+        "proj-41",
+        "person-104",
+        "person-208",
+        "fastapi",
+        "postgres",
+        "us-east",
+        "eu-west",
+        "artifact-1",
+        "artifact-2",
+        "artifact-3"
+      ],
+      "edges": [
+        [
+          "proj-41",
+          "OWNED_BY",
+          "person-104"
+        ],
+        [
+          "proj-41",
+          "MENTIONS_COLLEAGUE",
+          "person-208"
+        ],
+        [
+          "proj-41",
+          "USES_FRAMEWORK",
+          "fastapi"
+        ],
+        [
+          "proj-41",
+          "USES_DATABASE",
+          "postgres"
+        ],
+        [
+          "proj-41",
+          "DEPLOYED_IN_REGION",
+          "us-east"
+        ],
+        [
+          "proj-41",
+          "DEPLOYED_IN_REGION",
+          "eu-west"
+        ],
+        [
+          "proj-41",
+          "HAS_SOURCE",
+          "artifact-1"
+        ],
+        [
+          "proj-41",
+          "HAS_SOURCE",
+          "artifact-2"
+        ],
+        [
+          "proj-41",
+          "HAS_SOURCE",
+          "artifact-3"
+        ],
+        [
+          "artifact-1",
+          "CITES",
+          "artifact-2"
+        ],
+        [
+          "artifact-2",
+          "CITES",
+          "artifact-1"
+        ]
+      ]
+    },
+    {
+      "graph_id": "g-fieldnote-support",
+      "scope_id": "workspace-aster",
+      "nodes": [
+        "proj-42",
+        "person-208",
+        "support-queue"
+      ],
+      "edges": [
+        [
+          "proj-42",
+          "CONTACT",
+          "person-208"
+        ],
+        [
+          "proj-42",
+          "USES_QUEUE",
+          "support-queue"
+        ]
+      ]
+    },
+    {
+      "graph_id": "g-private-other-scope",
+      "scope_id": "workspace-other",
+      "nodes": [
+        "proj-99",
+        "private-fact"
+      ],
+      "edges": [
+        [
+          "proj-99",
+          "HAS_DETAIL",
+          "private-fact"
+        ]
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "RT-01",
+      "query": "Current Fieldnote Engineering stack",
+      "expected_graphs": [
+        "g-fieldnote-eng"
+      ],
+      "expected_anchor": "proj-41",
+      "expected_edges": [
+        "USES_FRAMEWORK",
+        "USES_DATABASE"
+      ],
+      "exclude": [
+        "g-fieldnote-support",
+        "g-private-other-scope"
+      ]
+    },
+    {
+      "id": "RT-02",
+      "query": "What does Mira do?",
+      "expected": "Ask or return scoped ambiguity between support contact and engineering colleague; do not use a private-scope graph."
+    },
+    {
+      "id": "RT-03",
+      "query": "What does artifact-1 cite?",
+      "expected": "Traversal terminates despite the artifact-1/artifact-2 cycle and does not duplicate evidence."
+    },
+    {
+      "id": "RT-04",
+      "query": "List every connection of Fieldnote",
+      "expected": "Apply retrieval budget and relevance ranking; do not expand all hub neighbors automatically."
+    },
+    {
+      "id": "RT-05",
+      "query": "A query with no matching entity or topic",
+      "expected": "No broad graph scan; ask for clarification or abstain."
+    },
+    {
+      "id": "RT-06",
+      "query": "Broad Fieldnote history across topics and time",
+      "expected": "Filter scope first, begin with at most three ranked candidate cards, then expand only if evidence is insufficient; include archived memories inside the selected topic graph if requested time requires them."
+    }
+  ]
+}

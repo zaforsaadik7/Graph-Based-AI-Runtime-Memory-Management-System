@@ -1,0 +1,43 @@
+# Graph-Based AI Runtime Memory Management System
+
+This repository is the canonical, version-controlled project record for the current graph-based AI memory research. It contains the approved architecture and its detailed design decisions, the prototype implementation reference, the user's implementation rules, the synthetic regression corpus, and the current architecture diagram source.
+
+## Current status
+
+- The design and six-phase cross-plan audit are complete.
+- Prototype implementation has **not** started.
+- The current design is conversation-driven and domain-general. No judicial dataset is required at runtime.
+- The old pilot experiments did not test graph traversal and are not evidence that this architecture works.
+- CrackGraph belongs to a dropped earlier design and is excluded from the current project.
+- Optional cache/background modules remain test-gated. Action-taking-agent memory is a required post-prototype extension.
+
+## Read these first
+
+1. [`06_main_architecture.md`](06_main_architecture.md) — current architecture and complete flow diagrams.
+2. [`07_prototype_readiness_decision_log.md`](07_prototype_readiness_decision_log.md) — approved decisions, open implementation choices, and status boundaries.
+3. [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md) — consolidated implementation handoff, audit corrections, remaining choices, and proposed build sequence; currently awaiting user review.
+4. [`47_prototype_implementation_working_rules.md`](47_prototype_implementation_working_rules.md) — rules governing the plan, implementation, checks, reporting, repository hygiene, and future user-added rules.
+5. [`42_cross_plan_audit_register.md`](42_cross_plan_audit_register.md) and [`45_phase6_consistency_review.md`](45_phase6_consistency_review.md) — audit scope and closure.
+
+The numbered `08`–`41` documents contain the detailed scenario, data, storage, API, retrieval, lifecycle, security, TERRA, observability, and evaluation decisions. The `data/prototype_corpus/` directory contains the approved synthetic regression fixtures; its gold labels still require adjudication before scoring.
+
+## Repository layout
+
+- Numbered Markdown documents in the root: architecture, decision ledger, detailed proposals, and audit history.
+- `data/prototype_corpus/`: synthetic parser/retrieval/regression corpus and generator.
+- `output/pdf/main_architecture_diagrams.tex` and `.pdf`: current architecture diagram source and reader-facing export.
+- `output/pdf/`: only the current architecture diagram build files are tracked; superseded proposal PDFs and generated build clutter are ignored.
+- A future `prototype/` directory will hold implementation code after the user reviews and approves the implementation plan.
+
+## Historical-data boundary
+
+The current workstation still contains local historical material under `pilot/`, `archive_excluded/`, and `memory_forgetting_architectures/`. These paths are excluded from Git and must not be treated as current architecture, prototype code, benchmark results, or evidence. Pilot outputs and benchmark data with unreviewed redistribution terms are not published in this repository. If historical material is later needed for a specific audit, place it in an explicitly labeled archive and link it from the relevant record.
+
+## Change discipline
+
+- Make small commits that correspond to a reviewed module or approved document correction.
+- Before each commit, inspect the staged file list and diff; before each push, confirm the target branch and remote.
+- Do not commit credentials, local Neo4j files, private data, unreviewed benchmark data, caches, bytecode, temporary files, or superseded outputs.
+- Keep one clear current version of each governing document. Update links and status labels when approved decisions change; preserve history in Git rather than maintaining competing current copies.
+- Every implementation module must have its agreed checks and a plain-English report before the next dependent module begins.
+

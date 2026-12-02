@@ -1,0 +1,8 @@
+{
+  "tool": "deployment_status_api",
+  "requested_project": "proj-41",
+  "status": 503,
+  "error": "temporarily_unavailable",
+  "message": "No deployment state returned; retry later.",
+  "received_at": "2026-03-18T12:10:00Z"
+}

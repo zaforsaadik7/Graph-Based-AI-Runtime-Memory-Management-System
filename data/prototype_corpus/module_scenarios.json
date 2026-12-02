@@ -1,0 +1,162 @@
+[
+  {
+    "id": "MOD-CACHE-01",
+    "gate": "test-gated",
+    "setup": "Cache Q01 from F3 and F5 source versions.",
+    "change": "TXT-06 updates F4 to F5 with PostgreSQL effective Mar 3.",
+    "expected": "Invalidate dependent cache; retrieve live graph; cache is checked only after directory routing."
+  },
+  {
+    "id": "MOD-CACHE-02",
+    "gate": "test-gated",
+    "setup": "Cache Q06 from TXT-03.",
+    "change": "Unrelated update to Fieldnote deployment region.",
+    "expected": "Do not invalidate the preference cache unless dependencies require it."
+  },
+  {
+    "id": "MOD-BG-01",
+    "gate": "test-gated",
+    "setup": "Active conversation continues while background review detects duplicate paraphrases of F3.",
+    "expected": "Active response is not blocked; no duplicate fact; summary retains source links and direct/inferred labels."
+  },
+  {
+    "id": "MOD-ROLLBACK-01",
+    "gate": "core-lifecycle",
+    "setup": "Inject a deliberately wrong entity link from person-208 to the owner claim.",
+    "change": "Review and roll back the mistaken link.",
+    "expected": "Restore correct entity versions/links and preserve audit trail and source evidence."
+  },
+  {
+    "id": "MOD-ARCHIVE-01",
+    "gate": "core-lifecycle",
+    "setup": "Reversibly archive historical versions F2/F4 inside the Fieldnote Engineering graph.",
+    "query": "Ask the stack on Feb 10.",
+    "expected": "Historical retrieval can recover archived/superseded evidence from the selected topic graph; archive is reversible and does not split the topic into a second graph."
+  },
+  {
+    "id": "MOD-DELETE-01",
+    "gate": "core-lifecycle",
+    "setup": "Issue explicit deletion for one synthetic source item.",
+    "expected": "Deletion propagates according to policy to derived graph, indexes, caches, summaries, and source payload; other sources remain."
+  },
+  {
+    "id": "MOD-SHARED-01",
+    "gate": "shared-api",
+    "setup": "Writer model A stores TXT-05; reader model B asks Q02.",
+    "expected": "Reader uses shared schema/evidence without writer-private context."
+  },
+  {
+    "id": "MOD-SHARED-PARAPHRASE-01",
+    "gate": "shared-api",
+    "setup": "Writer A stores 'production cut over to FastAPI'; reader B encounters 'FastAPI has been in prod since Feb 22'.",
+    "expected": "Link as the same fact only when source/time/meaning support equivalence; retain both source references."
+  },
+  {
+    "id": "MOD-CONCURRENCY-01",
+    "gate": "shared-api",
+    "setup": "Two clients submit competing updates for one relation nearly simultaneously.",
+    "expected": "No silent lost update; retain both evidence trails and expose the conflict for policy handling."
+  },
+  {
+    "id": "MOD-SCOPE-01",
+    "gate": "core-retrieval",
+    "setup": "Q01 query with graph directory containing g-private-other-scope.",
+    "expected": "Filter scope before ranking; private graph is never returned or traversed."
+  },
+  {
+    "id": "MOD-CACHE-TTL-01",
+    "gate": "test-gated",
+    "setup": "Cache evidence for Q01, then allow the configured freshness interval to pass without source edits.",
+    "expected": "TTL may trigger refresh as a backup; it is not the only freshness mechanism."
+  },
+  {
+    "id": "MOD-DIRECTORY-01",
+    "gate": "core-retrieval",
+    "setup": "A new source establishes the alias 'Fieldnote Eng' for Fieldnote Engineering.",
+    "expected": "Refresh directory metadata/index; subsequent alias query routes to the same graph without scanning all graphs."
+  },
+  {
+    "id": "MOD-INDEX-RECOVERY-01",
+    "gate": "storage-recovery",
+    "setup": "Interrupt an index/directory update after source and graph records commit.",
+    "expected": "Recover/rebuild derived indexes from authoritative records; do not lose source or graph truth."
+  },
+  {
+    "id": "MOD-IDEMPOTENCY-01",
+    "gate": "write-path",
+    "setup": "Retry ingestion of TXT-05 after a simulated timeout.",
+    "expected": "Do not duplicate the source or its derived fact; retain attempt/status provenance."
+  },
+  {
+    "id": "MOD-SCHEMA-01",
+    "gate": "write-path",
+    "setup": "Process TXT-14 with a relation not yet in the accepted schema.",
+    "expected": "Propose a typed relation with source evidence and validation state; do not silently normalize to OWNS or commit an unreviewed schema change."
+  },
+  {
+    "id": "MOD-SCHEMA-VERSION-01",
+    "gate": "write-path",
+    "setup": "Revise a relation schema after old memories have been stored.",
+    "expected": "Version the schema and preserve prior interpretation/provenance; do not silently reinterpret existing graph history."
+  },
+  {
+    "id": "MOD-TERRA-01",
+    "gate": "integration",
+    "setup": "Pass graph-selected evidence for Q01 into the TERRA adapter.",
+    "expected": "Record whether retrieval, answer generation, and grading each accept the external evidence bundle; never imply the adapter passed without a measured demonstration."
+  },
+  {
+    "id": "MOD-TERRA-FAIL-01",
+    "gate": "integration",
+    "setup": "Force the TERRA adapter to time out on Q01.",
+    "expected": "Record the failing stage and follow explicit retry/abstention behavior; do not silently switch to GraphRAG, which remains conditional on demonstrated TERRA infeasibility."
+  },
+  {
+    "id": "MOD-COST-01",
+    "gate": "evaluation",
+    "setup": "Run Q01 end-to-end with parser, graph retrieval, answer, and grader stages instrumented.",
+    "expected": "Record per-stage and total calls, tokens, latency, and cost, including ingestion/update costs for amortized comparisons."
+  },
+  {
+    "id": "MOD-EXTRACT-FAIL-01",
+    "gate": "write-path",
+    "setup": "Return malformed/incomplete structured extraction for TXT-08.",
+    "expected": "Bounded repair or hold; no partial fact is committed as valid."
+  },
+  {
+    "id": "MOD-GRADER-FAIL-01",
+    "gate": "answer-path",
+    "setup": "Make the evidence grader timeout or return an invalid result.",
+    "expected": "Do not treat grader failure as approval; preserve the evidence trace and use the defined safe retry/abstention behavior."
+  },
+  {
+    "id": "MOD-CACHE-DELETE-01",
+    "gate": "test-gated",
+    "setup": "Cache Q01, then apply an authorized deletion to one supporting source.",
+    "expected": "Invalidate dependent cache and summary entries; honor deletion propagation while retaining unrelated evidence."
+  },
+  {
+    "id": "MOD-CACHE-EXTEND-01",
+    "gate": "test-gated",
+    "setup": "Cache a region query and a stack query; add EU-West through TXT-07 using EXTENDS.",
+    "expected": "Invalidate the affected region answer; preserve an unrelated stack cache if its dependencies are unchanged."
+  },
+  {
+    "id": "MOD-CACHE-CORRECTION-01",
+    "gate": "test-gated",
+    "setup": "Cache an owner-history answer; apply the backdated correction in TXT-08.",
+    "expected": "Mark the owner-history cache stale based on source/version dependency, even though the correction was learned later."
+  },
+  {
+    "id": "MOD-EXPERIENCE-01",
+    "gate": "test-gated",
+    "setup": "Consolidate observations from TXT-02, TXT-04, and TXT-05.",
+    "expected": "Separate direct plan/staging/production facts from any inferred migration summary; link every summary claim to source IDs and versions."
+  },
+  {
+    "id": "MOD-CONFLICT-01",
+    "gate": "write-path",
+    "setup": "Submit two competing values for the same valid interval with equal source authority.",
+    "expected": "Retain provenance and expose unresolved conflict; do not use newest-wins without evidence or policy."
+  }
+]
