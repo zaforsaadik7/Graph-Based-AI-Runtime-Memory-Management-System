@@ -12,6 +12,8 @@ M4 now has codecs for logical graph/entity/value nodes, semantic claims, event r
 
 The migration runner now targets an explicit database, checks the pinned local Neo4j Community 5.26.34/JDK 21.0.13.1/Maven 3.9.16 setup, rejects unknown or misordered Liquibase history, gates populated-store migrations on operator backup confirmation, validates Liquibase history/checksums, and confirms required constraints and online indexes after applying changes. Liquibase changeset `m4-003` was applied and a repeated run was a no-op.
 
+The final closeout check found that the live integration test created graph and entity nodes but did not read them back through their codecs. This was closed by adding graph codec round-trip coverage and decoding both nodes from Neo4j inside the rollback-only integration test. Existing migration/readiness tests and module boundaries remain unchanged.
+
 This closes the M4 audit against its approved scope. It does not implement M10's atomic memory writes, M11 retrieval, production backup/restore drills, or graph-scale guarantees.
 
 ## What was checked
