@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:neo4j="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+  <changeSet id="m4-001-identity-constraints" author="graph-memory-team">
+    <neo4j:cypher>CREATE CONSTRAINT memory_graph_id_unique IF NOT EXISTS FOR (n:MemoryGraph) REQUIRE n.graph_id IS UNIQUE</neo4j:cypher>
+    <neo4j:cypher>CREATE CONSTRAINT directory_graph_id_unique IF NOT EXISTS FOR (n:GraphDirectoryEntry) REQUIRE n.graph_id IS UNIQUE</neo4j:cypher>
+    <neo4j:cypher>CREATE CONSTRAINT source_id_unique IF NOT EXISTS FOR (n:SourceItem) REQUIRE n.source_id IS UNIQUE</neo4j:cypher>
+    <neo4j:cypher>CREATE CONSTRAINT processing_run_id_unique IF NOT EXISTS FOR (n:ProcessingRun) REQUIRE n.run_id IS UNIQUE</neo4j:cypher>
+    <neo4j:cypher>CREATE CONSTRAINT memory_record_id_unique IF NOT EXISTS FOR (n:MemoryRecord) REQUIRE n.memory_id IS UNIQUE</neo4j:cypher>
+    <neo4j:cypher>CREATE CONSTRAINT entity_id_unique IF NOT EXISTS FOR (n:Entity) REQUIRE n.entity_id IS UNIQUE</neo4j:cypher>
+    <neo4j:cypher>CREATE CONSTRAINT registry_snapshot_id_unique IF NOT EXISTS FOR (n:RegistrySnapshot) REQUIRE n.registry_snapshot_id IS UNIQUE</neo4j:cypher>
+    <neo4j:cypher>CREATE CONSTRAINT registry_change_id_unique IF NOT EXISTS FOR (n:RegistryChange) REQUIRE n.registry_change_id IS UNIQUE</neo4j:cypher>
+  </changeSet>
+
+  <changeSet id="m4-002-routing-and-state-indexes" author="graph-memory-team">
+    <neo4j:cypher>CREATE INDEX memory_graph_scope_lifecycle IF NOT EXISTS FOR (n:MemoryGraph) ON (n.scope_id, n.lifecycle_state)</neo4j:cypher>
+    <neo4j:cypher>CREATE INDEX directory_scope_lifecycle IF NOT EXISTS FOR (n:GraphDirectoryEntry) ON (n.scope_id, n.lifecycle_state)</neo4j:cypher>
+    <neo4j:cypher>CREATE INDEX source_scope_recorded IF NOT EXISTS FOR (n:SourceItem) ON (n.scope_id, n.recorded_at)</neo4j:cypher>
+    <neo4j:cypher>CREATE INDEX memory_scope_graph_state_time IF NOT EXISTS FOR (n:MemoryRecord) ON (n.scope_id, n.graph_id, n.validation_state, n.recorded_at)</neo4j:cypher>
+    <neo4j:cypher>CREATE INDEX entity_scope_name IF NOT EXISTS FOR (n:Entity) ON (n.scope_id, n.canonical_name)</neo4j:cypher>
+    <neo4j:cypher>CREATE INDEX processing_source_started IF NOT EXISTS FOR (n:ProcessingRun) ON (n.source_id, n.started_at)</neo4j:cypher>
+    <neo4j:cypher>CREATE INDEX registry_kind_version IF NOT EXISTS FOR (n:RegistrySnapshot) ON (n.registry_kind, n.registry_version)</neo4j:cypher>
+    <neo4j:cypher>CREATE INDEX registry_change_time IF NOT EXISTS FOR (n:RegistryChange) ON (n.registry_kind, n.occurred_at)</neo4j:cypher>
+  </changeSet>
+</databaseChangeLog>
