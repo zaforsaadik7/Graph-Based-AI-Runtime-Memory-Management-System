@@ -140,6 +140,7 @@ source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "neo4j" },
+    { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "uvicorn" },
 ]
@@ -155,6 +156,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = "==0.165.0" },
     { name = "neo4j", specifier = "==6.4.1" },
+    { name = "pydantic", specifier = "==2.14.4" },
     { name = "pydantic-settings", specifier = "==2.16.3" },
     { name = "uvicorn", specifier = "==0.55.0" },
 ]
