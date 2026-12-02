@@ -5,7 +5,7 @@ This repository is the canonical, version-controlled project record for the curr
 ## Current status
 
 - The design and six-phase cross-plan audit are complete.
-- Prototype implementation is underway: M1 runtime setup, M2 core contracts, M3 typed record schemas/registries, and M4 Neo4j layout/migrations are complete. M5 durable source intake is next.
+- Prototype implementation is underway: M1–M4 are complete, including the approved M4 remediation and its code, live-database, and migration checks. M5 durable source intake is next.
 - The current design is conversation-driven and domain-general. No judicial dataset is required at runtime.
 - The old pilot experiments did not test graph traversal and are not evidence that this architecture works.
 - CrackGraph belongs to a dropped earlier design and is excluded from the current project.
@@ -20,9 +20,9 @@ This repository is the canonical, version-controlled project record for the curr
 5. [`48_prototype_implementation_plan.md`](48_prototype_implementation_plan.md) — active full-scope module-by-module implementation plan and checks.
 6. [`42_cross_plan_audit_register.md`](42_cross_plan_audit_register.md) and [`45_phase6_consistency_review.md`](45_phase6_consistency_review.md) — audit scope and closure.
 
-The active module contracts and completion reports are kept under `docs/implementation/modules/`. M1 runtime setup, M2 core contracts, M3 record schemas/registries, and M4 storage layout/migrations are complete. M5 durable source intake is next.
+The active module contracts and completion reports are kept under `docs/implementation/modules/`. M1 runtime setup, M2 core contracts, M3 record schemas/registries, and M4 storage layout/migration remediation are complete. M5 durable source intake is next.
 
-The M4 completeness audit is available at [`docs/implementation/audits/M4-completeness-audit.md`](docs/implementation/audits/M4-completeness-audit.md). It is a draft for review and does not itself change the M4 implementation or canonical completion status.
+The M4 completeness audit and completed remediation record are available at [`docs/implementation/audits/M4-completeness-audit.md`](docs/implementation/audits/M4-completeness-audit.md).
 
 The numbered `08`–`41` documents contain the detailed scenario, data, storage, API, retrieval, lifecycle, security, TERRA, observability, and evaluation decisions. The `data/prototype_corpus/` directory contains the approved synthetic regression fixtures; its gold labels still require adjudication before scoring.
 
