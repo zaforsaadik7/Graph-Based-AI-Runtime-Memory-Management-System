@@ -1,6 +1,6 @@
 # Prototype runtime setup
 
-This is the implementation package for the approved graph-based runtime memory architecture. The initial module supplies only a local health endpoint and reproducible runtime setup; it does not yet implement memory storage, extraction, retrieval, identity, or TERRA.
+This is the implementation package for the approved graph-based runtime memory architecture. M1 supplies the local runtime; M4 adds Neo4j storage mappings, constraints/indexes, and an explicitly operated migration runner. The package does not yet implement the end-to-end intake, extraction, retrieval, identity, or TERRA flow.
 
 ## Prerequisites
 
@@ -9,6 +9,7 @@ This is the implementation package for the approved graph-based runtime memory a
 - `uv`
 - Neo4j Community Edition 5.26.34
 - Azul Zulu JDK 21.0.13.1
+- Maven 3.9.16 (on `PATH`) for the pinned Liquibase migration runner
 
 The official archives are not stored in Git. Their SHA-256 values are recorded in `../docs/implementation/modules/M1-runtime-setup.md` and must be checked when downloading them.
 
@@ -25,6 +26,29 @@ uv run ruff format --check src tests scripts
 
 Run the local API with `uv run memory-service`. It binds to `127.0.0.1` only. `GET /health` confirms that the HTTP process responds and does not contact Neo4j or an external model.
 
+## M4 Neo4j storage and migrations
+
+Migrations are an explicit operator command; the app does not apply schema changes during startup. From `prototype/`, with local Neo4j running and `.env` filled:
+
+```powershell
+# Preview the migration plan
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-migrations.ps1 -DryRun
+
+# Apply approved, checksummed changes
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-migrations.ps1
+```
+
+The runner rejects non-loopback Bolt endpoints and uses Liquibase Core and the Neo4j plugin pinned to 5.0.4. Do not edit a changeset after it has been applied; add a new changeset instead. To clear a stale Liquibase lock, first establish that no migration is active, then use `-ReleaseStaleLock -NoActiveMigrationConfirmed`. The switch is an explicit operator assertion, not an automated lock timeout.
+
+For the full test suite including the live Neo4j integration test, load the local environment first:
+
+```powershell
+. .\scripts\load-local-env.ps1
+uv run pytest
+```
+
+Without a loaded `NEO4J_PASSWORD`, the database integration test is skipped; unit tests still run.
+
 ## Local Neo4j
 
 1. Download the verified JDK and Neo4j Community ZIP archives from the official URLs listed in the M1 module record.
@@ -34,4 +58,4 @@ Run the local API with `uv run memory-service`. It binds to `127.0.0.1` only. `G
 5. Run `scripts/start-neo4j.ps1` in a PowerShell window and leave it open while using the database. It runs Neo4j in the foreground and binds Bolt and HTTP to loopback only. Stop with Ctrl+C.
 6. In another PowerShell window, enter the `prototype` directory and run `uv run python scripts/neo4j-connectivity-check.py`. The check writes a random disposable node inside a transaction, reads it, rolls the transaction back, and verifies that no test node remains.
 
-Neo4j data, logs, Java, Neo4j binaries, and credentials stay outside version control. The `config/`, `migrations/`, and `runs/` directories are reserved for later modules.
+Neo4j data, logs, Java, Neo4j binaries, and credentials stay outside version control. Migration source files are tracked under `migrations/`; generated Maven output and database state remain local/ignored.
