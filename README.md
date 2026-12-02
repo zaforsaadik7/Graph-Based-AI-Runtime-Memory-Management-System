@@ -20,6 +20,8 @@ This repository is the canonical, version-controlled project record for the curr
 5. [`48_prototype_implementation_plan.md`](48_prototype_implementation_plan.md) — module-by-module implementation proposal, checks, schedule boundary, and approval gates.
 6. [`42_cross_plan_audit_register.md`](42_cross_plan_audit_register.md) and [`45_phase6_consistency_review.md`](45_phase6_consistency_review.md) — audit scope and closure.
 
+The active module contract and later completion reports are kept under `docs/implementation/modules/`.
+
 The numbered `08`–`41` documents contain the detailed scenario, data, storage, API, retrieval, lifecycle, security, TERRA, observability, and evaluation decisions. The `data/prototype_corpus/` directory contains the approved synthetic regression fixtures; its gold labels still require adjudication before scoring.
 
 `43_audit_file_manifest.csv` is the frozen file/hash record from the completed planning audit, not a live inventory of this Git repository. Repository setup intentionally excludes selected historical/local artifacts and adds the implementation handoff; do not interpret those expected differences as a failed current-project integrity check.
