@@ -1,6 +1,6 @@
 # Prototype Implementation Plan
 
-**Status:** Full-scope implementation selected by the user on 2026-12-02; module plan active. M1 is complete; M2 is next. The only application behavior so far is the local health endpoint.
+**Status:** Full-scope implementation selected by the user on 2026-12-02; module plan active. M1 and M2 are complete; M3 is next. The only running endpoint remains the local health endpoint; M2 added data contracts, not memory service endpoints.
 **Plan date:** 2026-12-02 (Asia/Dhaka)
 **Governing architecture:** [`06_main_architecture.md`](06_main_architecture.md)
 **Detailed handoff:** [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md)
@@ -67,7 +67,7 @@ The modules below form the full approved implementation path. Several are too la
 |---|---|---|
 | **M0 — Repository baseline (complete)** | GitHub repository connection, initial architecture/docs/corpus commit, ignore rules, current diagram export, and clean `main` tracking. | Confirm `main` tracks `origin/main`; confirm excluded paths are ignored; inspect pushed commit and working tree. Completed as commits `c320f5e` and `0dc8a8e`. |
 | **M1 — Runtime and local setup (complete)** | Python 3.12.16, FastAPI/Pydantic/Uvicorn, Neo4j Python driver, pytest/Ruff/HTTPX; Neo4j Community 5.26.34 with user-local Zulu JDK 21; locked dependencies; minimal loopback-only health API; local-only configuration and foreground Neo4j scripts. | Clean locked environment, unit test, Ruff, lock check, real API process, loopback socket checks, Neo4j version/edition and transactional rollback check passed. Full record: [`docs/implementation/modules/M1-runtime-setup.md`](docs/implementation/modules/M1-runtime-setup.md). |
-| **M2 — Core contracts and caller context** | Define typed Python/domain interfaces for `CallerContext`, `SourceItem`, `ProcessingRun`, `MemoryRecord`, `EvidenceRef`, graph-directory entries, policy/validation results, and operation status. Carry trusted scope through every operation from the start. | Schema round trips; missing/invalid scope fails closed; unknown media types are preserved; prohibited scope widening rejected; API-facing and storage-facing types agree with approved docs. |
+| **M2 — Core contracts and caller context (complete)** | Define typed Python contracts for `CallerContext`, verified principal/client context, server-computed effective scopes and operations, `SourceItem`, `ProcessingRun`, the common `MemoryRecord` wrapper, `EvidenceRef`, directory entries, policy/validation decisions, and operation status. Type-specific payload schemas are M3. | 22 tests pass; clean locked environment, JSON schema generation, JSON round trips, identity/policy consistency, default-deny/operation/scope filters, source-scope non-widening checks, timezone/temporal checks, and prior M1 tests pass. Full record: [`docs/implementation/modules/M2-core-contracts.md`](docs/implementation/modules/M2-core-contracts.md). |
 | **M3 — Versioned schemas and relation registry** | Encode approved Fact/Claim, Event, Preference, GoalOrPlan, and GenericRecord structures; separate record-schema versions from relation-registry versions and database-migration versions. Add named-role semantic frames and the approved Fact/Claim distinctions. | Fixtures cover negation, holder attribution, uncertainty, conditional/hypothetical mode, nested claims, extra-detail vs truth-scope qualifiers, time, and unknown values; invalid or unapproved predicates are rejected/pended; historical schema versions remain readable. |
 | **M4 — Neo4j layout, IDs, constraints, and migrations** | Implement stable app IDs, labels, graph/scope fields, authoritative record nodes, source/processing nodes, entity nodes, meaningful semantic projections, evidence/history links, directory cards, indexes and migration ledger. Keep extensible payload as canonical versioned JSON text. | Clean database migration; uniqueness and required-property checks; no reliance on Neo4j internal IDs; query parameters used; round-trip each record type; projection points to authoritative record/source; migration from an older schema preserves old interpretation. |
 | **M5 — Durable source intake** | Accept an authorized source, assign stable request/source/run IDs, preserve bytes/text or immutable reference, digest and provenance, and create a durable receipt before model processing. Use idempotency key rules from P-04d. | Same key + same digest is a no-op/prior status; same key + different digest or scope is rejected; lost response retry finds prior result; source survives parser/model failure; large payload external-store boundary is explicit; source-only items can be found or their search limitation is reported. |
@@ -131,14 +131,14 @@ Only when every required check passes and the user has the report does the next 
 
 ## 7. Current implementation module
 
-**M1 — Runtime and local setup is complete.** The next module is **M2 — Core contracts and caller context**. Define the shared data types and make caller scope explicit at every boundary before implementing writes or retrieval. M2 must not silently select an external identity provider.
+**M1 — Runtime and local setup and M2 — Core contracts and caller context are complete.** Next is **M3 — Versioned schemas and relation registry**. It will define the approved Fact/Claim, Event, Preference, GoalOrPlan and GenericRecord payloads, as well as separate schema and relation-registry versions; it will not implement storage or extraction yet.
 
 ## 8. Decisions that must be made before dependent code
 
 These choices were left open by the approved architecture and must not be silently filled in:
 
-1. Exact application/framework/dependency versions and compatible runtime pinning.
-2. Identity provider and whether local development uses a clearly isolated test identity adapter before remote OAuth is configured.
+1. The M1 Python, FastAPI, Pydantic, Uvicorn, Neo4j and driver versions are selected and locked. Revisit them only for a demonstrated compatibility/security issue.
+2. Identity provider and whether local development needs a clearly isolated test identity adapter before remote OAuth is configured.
 3. LLM/extraction provider, parser candidates to compare per family, embedding provider/model, and TERRA model/provider.
 4. Optional MCP adapter implementation timing relative to the REST core.
 5. Access to evaluation benchmarks and permission/label review for conditional datasets.
@@ -156,4 +156,4 @@ Any recommendation for these choices will include the simplest compatible option
 
 ---
 
-**Execution status:** Full-scope implementation is underway. M1 is complete; M2 is the next module.
+**Execution status:** Full-scope implementation is underway. M1 and M2 are complete; M3 is the next module.

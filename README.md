@@ -5,7 +5,7 @@ This repository is the canonical, version-controlled project record for the curr
 ## Current status
 
 - The design and six-phase cross-plan audit are complete.
-- Prototype implementation has **not** started.
+- Prototype implementation is underway: M1 runtime setup and M2 core contracts are complete; M3 typed record schemas and relation registry is next.
 - The current design is conversation-driven and domain-general. No judicial dataset is required at runtime.
 - The old pilot experiments did not test graph traversal and are not evidence that this architecture works.
 - CrackGraph belongs to a dropped earlier design and is excluded from the current project.
@@ -15,12 +15,12 @@ This repository is the canonical, version-controlled project record for the curr
 
 1. [`06_main_architecture.md`](06_main_architecture.md) — current architecture and complete flow diagrams.
 2. [`07_prototype_readiness_decision_log.md`](07_prototype_readiness_decision_log.md) — approved decisions, open implementation choices, and status boundaries.
-3. [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md) — consolidated implementation handoff, audit corrections, remaining choices, and proposed build sequence; currently awaiting user review.
+3. [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md) — consolidated implementation handoff, approved architecture constraints, audit corrections, and module dependencies.
 4. [`47_prototype_implementation_working_rules.md`](47_prototype_implementation_working_rules.md) — rules governing the plan, implementation, checks, reporting, repository hygiene, and future user-added rules.
-5. [`48_prototype_implementation_plan.md`](48_prototype_implementation_plan.md) — module-by-module implementation proposal, checks, schedule boundary, and approval gates.
+5. [`48_prototype_implementation_plan.md`](48_prototype_implementation_plan.md) — active full-scope module-by-module implementation plan and checks.
 6. [`42_cross_plan_audit_register.md`](42_cross_plan_audit_register.md) and [`45_phase6_consistency_review.md`](45_phase6_consistency_review.md) — audit scope and closure.
 
-The active module contract and later completion reports are kept under `docs/implementation/modules/`.
+The active module contracts and completion reports are kept under `docs/implementation/modules/`. M1 runtime setup and M2 core contracts are complete; M3 record schema definitions are next.
 
 The numbered `08`–`41` documents contain the detailed scenario, data, storage, API, retrieval, lifecycle, security, TERRA, observability, and evaluation decisions. The `data/prototype_corpus/` directory contains the approved synthetic regression fixtures; its gold labels still require adjudication before scoring.
 
@@ -32,7 +32,7 @@ The numbered `08`–`41` documents contain the detailed scenario, data, storage,
 - `data/prototype_corpus/`: synthetic parser/retrieval/regression corpus and generator.
 - `output/pdf/main_architecture_diagrams.tex` and `.pdf`: current architecture diagram source and reader-facing export.
 - `output/pdf/`: only the current architecture diagram build files are tracked; superseded proposal PDFs and generated build clutter are ignored.
-- `prototype/` contains the active, modular implementation. M1 provides the locked Python environment, minimal local health API, local Neo4j setup scripts, and checks; later modules add memory behavior in the order described by the implementation plan.
+- `prototype/` contains the active, modular implementation. M1 provides the locked Python environment and local Neo4j setup; M2 defines trusted caller/scope contracts and source/record envelopes. Later modules add the memory behavior in the order described by the implementation plan.
 
 ## Historical-data boundary
 
