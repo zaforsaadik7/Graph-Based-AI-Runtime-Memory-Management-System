@@ -59,6 +59,10 @@ M5 implements an internal service and storage adapters. It does not add a public
 - Unauthorized intake and unauthorized read.
 - Repeated concurrent publication of one object and concurrent duplicate intake requests.
 - Neo4j source/receipt transaction failure caused by an existing unique source ID.
+- Reconciliation keeps referenced blobs, waits for the object-age and orphan-observation grace periods, and leaves source payloads and orphan markers unchanged in dry-run mode. Dry-run may create lock metadata needed to coordinate safely with active intake.
+- Successful intake clears an orphan marker; torn, negative, or non-finite marker timestamps restart the grace period instead of allowing deletion.
+- Stale staging cleanup waits for an active writer in a separate process; simulated staging-file creation failure releases its lock.
+- The cleanup command previews by default and requires `--apply` for deletion.
 
 ### Expected and observed results
 
@@ -73,20 +77,27 @@ M5 implements an internal service and storage adapters. It does not add a public
 
 ### Results
 
-- Full suite including local Neo4j integration after final recovery remediation: **158 passed**.
+- Full suite including local Neo4j integration after the follow-up recovery audit: **161 passed**.
 - Ruff lint: passed.
 - Ruff formatting check: passed.
 - `uv lock --check`: passed; no dependency changes were needed.
 - Liquibase migration validation, M5 apply, and postflight: passed.
 - Migration dry run: passed before application.
-- Reconciliation CLI dry run against local Neo4j and an empty temporary source store: passed; reported zero candidates and made no source-store deletions.
+- Reconciliation CLI default invocation and explicit dry run against local Neo4j and an empty temporary source store: passed; both reported zero candidates and made no source-store deletions. Help output confirms deletion requires `--apply`.
 - Verification ran on Windows and exercised the Windows no-replace publication branch. The POSIX hard-link fallback was not executed in this Windows environment.
 
 ## Final audit result
 
 The audit compared M5 with the accepted source-intake stages in P-04d, the M5 plan and criteria, the architecture diagram, and the research sources recorded in P-04d. The code follows Neo4j guidance that managed transaction callbacks can be retried and must be idempotent: the Neo4j callback contains deterministic database operations only, while filesystem work occurs outside it. The request-key/fingerprint contract follows the active IETF Internet-Draft, which remains a draft rather than a finalized RFC. Content-addressed write-once/read-many storage also appears in HashFS; that repository is an implementation example, not proof of this prototype's production durability. See [P-04d research notes](../../../27_p04d_ingestion_transactions_proposal.md), [Neo4j transaction guide](https://neo4j.com/docs/python-manual/current/transactions/), [IETF Idempotency-Key draft](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09), [Fault Tolerance via Idempotence (POPL 2013)](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/popl38-ramalingam.pdf), [HashFS](https://github.com/dgilland/hashfs), [Microsoft MoveFileExW documentation](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw), and [Microsoft file caching guidance](https://learn.microsoft.com/en-us/windows/win32/fileio/file-caching).
 
-The final recovery audit found and closed the three M5 gaps that had been left as later work: cross-store blob reconciliation, stale staging cleanup, and no-replace write-through publication on Windows. Cleanup is explicit and operator-invoked, never automatic at service startup. It requires both the object-age grace and a separate full observation grace after an unreferenced object is first confirmed; a dry run does not create markers or mutate files. Intake and cleanup share cross-process locks, and a successful registration clears any old orphan marker. The implementation also closes the staging-file visibility race by acquiring its lease before creating the file. Earlier audit corrections remain covered: media-type/provenance conflicts have direct tests, and replay recomputes source metadata against the receipt fingerprint. No architecture decision changed. A universal power-loss durability guarantee remains unclaimed.
+The final recovery audit found and closed the three M5 gaps that had been left as later work: cross-store blob reconciliation, stale staging cleanup, and no-replace write-through publication on Windows. A follow-up audit found additional error-prevention gaps: a storage error during temporary-file creation could leave its lease held, running the cleanup command without flags could delete eligible files, and malformed marker timestamps needed a bounded recovery path. These are corrected and tested: lock setup releases on failure, the CLI previews by default and requires `--apply` for deletion, and malformed, negative, or non-finite timestamps restart the grace period. A test verifies a separate process cannot clean up a live writer's staging file. Cleanup remains operator-invoked, never automatic at service startup. It requires both the object-age grace and a separate full observation grace after an unreferenced object is first confirmed. Dry run does not alter source payloads or orphan markers, though it may create lock metadata needed to coordinate safely with intake. Intake and cleanup share cross-process locks, and a successful registration clears any old orphan marker. Grace calculations use the host wall clock, so a large system-clock jump can shorten or extend the waiting time; the manual dry-run/apply flow and long default grace are the mitigations in this local prototype. No architecture decision changed. A universal power-loss durability guarantee remains unclaimed; the POSIX hard-link fallback was not exercised on this Windows host.
+
+### Remaining limits and mitigations
+
+- The source-reference existence query has no dedicated Neo4j index on `payload_ref`. This is correct for the prototype, but repeated per-object checks may become slow as both the source graph and file store grow. Before large-scale or production use, add an additive index migration or a bounded batch-reference query, then check its query plan and reconciliation throughput with a representative store.
+- Grace periods use the host wall clock. A large clock jump can shorten or extend the wait. Keep reconciliation manual, inspect the dry-run output, and use a reliable system clock; a stronger distributed time/lease contract belongs with a distributed source-store backend.
+- The current verification ran on Windows. The POSIX hard-link publication path and network filesystems were not exercised. Do not treat the local adapter or its file locks as multi-host coordination.
+- Windows write-through publication improves the local publication boundary, but sudden power-loss recovery and persistence of every directory entry were not tested. Keep the storage claim limited to tested local behavior until crash/power-loss tests and the target filesystem's guarantees are evaluated.
 
 ## Files and canonical updates
 
