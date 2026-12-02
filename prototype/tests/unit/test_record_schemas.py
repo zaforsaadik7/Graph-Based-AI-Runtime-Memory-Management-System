@@ -41,8 +41,12 @@ from memory_service.core.record_schemas import (
     parse_record_payload,
 )
 from memory_service.core.relation_registry import (
+    DEFAULT_EVENT_KIND_REGISTRY,
     DEFAULT_RELATION_REGISTRY,
     EndpointFamily,
+    EventKindDefinition,
+    EventKindRegistrySnapshot,
+    EventKindStatus,
     MemoryHistoryLinkKind,
     QueryDerivationLinkKind,
     RelationDefinition,
@@ -641,10 +645,98 @@ def test_event_uses_event_semantics_not_entity_predicate_registry():
     result = validate_memory_record_candidate(
         memory_record("event", event_payload()),
         extraction_registry_version=DEFAULT_RELATION_REGISTRY.registry_version,
+        extraction_event_kind_registry_version=DEFAULT_EVENT_KIND_REGISTRY.registry_version,
     )
     assert isinstance(result.payload, EventPayload)
     assert result.predicate_resolution is None
     assert not result.approved_predicate_for_projection
+    assert result.event_kind_resolution is not None
+    assert result.event_kind_resolution.canonical_name == "MONEY_TRANSFER"
+    assert result.approved_event_kind_for_projection
+
+
+def test_unknown_event_kind_stays_pending_without_projection_permission():
+    result = validate_memory_record_candidate(
+        memory_record("event", event_payload(event_kind="MOON_TRANSFER")),
+        extraction_registry_version=DEFAULT_RELATION_REGISTRY.registry_version,
+        extraction_event_kind_registry_version=DEFAULT_EVENT_KIND_REGISTRY.registry_version,
+    )
+    assert isinstance(result.payload, EventPayload)
+    assert result.event_kind_resolution is not None
+    assert result.event_kind_resolution.state == ResolutionState.PENDING
+    assert not result.approved_event_kind_for_projection
+
+
+def test_event_kind_from_stale_registry_stays_pending():
+    result = validate_memory_record_candidate(
+        memory_record("event", event_payload()),
+        extraction_registry_version=DEFAULT_RELATION_REGISTRY.registry_version,
+        extraction_event_kind_registry_version="0.9.0",
+    )
+    assert result.event_kind_resolution is not None
+    assert result.event_kind_resolution.state == ResolutionState.PENDING
+    assert result.event_kind_resolution.reason == "stale_event_kind_registry_requires_revalidation"
+    assert not result.approved_event_kind_for_projection
+
+
+def test_event_without_registry_version_stays_pending():
+    result = validate_memory_record_candidate(
+        memory_record("event", event_payload()),
+        extraction_registry_version=DEFAULT_RELATION_REGISTRY.registry_version,
+    )
+    assert result.event_kind_resolution is not None
+    assert result.event_kind_resolution.state == ResolutionState.PENDING
+    assert (
+        result.event_kind_resolution.reason
+        == "missing_event_kind_registry_version_requires_revalidation"
+    )
+    assert not result.approved_event_kind_for_projection
+
+
+def test_event_kind_registry_rejects_ambiguous_aliases():
+    first = EventKindDefinition(
+        event_kind_id="event:first",
+        canonical_name="FIRST_EVENT",
+        definition="First event.",
+        aliases=("shared alias",),
+        decision_reference="test",
+    )
+    second = EventKindDefinition(
+        event_kind_id="event:second",
+        canonical_name="SECOND_EVENT",
+        definition="Second event.",
+        aliases=("shared alias",),
+        decision_reference="test",
+    )
+    with pytest.raises(ValidationError, match="maps to multiple entries"):
+        EventKindRegistrySnapshot(
+            registry_version="test.1",
+            event_kinds=(first, second),
+        )
+
+
+def test_deprecated_event_kind_cannot_authorize_new_projection():
+    registry = EventKindRegistrySnapshot(
+        registry_version="2.0.0",
+        event_kinds=(
+            EventKindDefinition(
+                event_kind_id="event:old_transfer",
+                canonical_name="OLD_TRANSFER",
+                definition="Deprecated transfer type.",
+                status=EventKindStatus.DEPRECATED,
+                decision_reference="test",
+            ),
+        ),
+    )
+    result = validate_memory_record_candidate(
+        memory_record("event", event_payload(event_kind="OLD_TRANSFER")),
+        extraction_registry_version=DEFAULT_RELATION_REGISTRY.registry_version,
+        extraction_event_kind_registry_version=registry.registry_version,
+        event_kind_registry=registry,
+    )
+    assert result.event_kind_resolution is not None
+    assert result.event_kind_resolution.state == ResolutionState.DEPRECATED
+    assert not result.approved_event_kind_for_projection
 
 
 @pytest.mark.parametrize(
