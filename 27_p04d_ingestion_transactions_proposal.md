@@ -9,7 +9,7 @@
 
 Adopt a **preserve → prepare → validate → commit → expose/index** pipeline:
 
-1. Preserve the source and register a durable intake receipt (`SourceItem` plus `ProcessingRun` in `RECEIVED` state) before expensive processing.
+1. Preserve the source and register a durable operational `IntakeReceipt` in `RECEIVED` state, atomically with its `SourceItem` metadata, before expensive processing. The receipt reserves a stable `processing_run_id`; the separate parser/extractor `ProcessingRun` is created when processing actually starts.
 2. Prepare stable IDs, extracted candidate records, evidence references, optional embeddings, and deterministic payload digests outside Neo4j transactions.
 3. Validate and accept or reject the proposed records through the already planned processing/grading rules. Uncertain semantic decisions remain pending rather than being forced into a graph write.
 4. Commit one bounded materialization unit in **one short Neo4j managed write transaction**: accepted typed records, entities and approved semantic relationships, `UPDATES`/`EXTENDS` links, directory routing updates, processing outcome, and durable outbox/reconciliation event(s). Recheck and link the existing source receipt by ID/digest.
@@ -23,7 +23,7 @@ The outbox is a small Neo4j-backed polling worker for the prototype. Do not add 
 
 ## 2. Why this boundary matters
 
-An ingestion may update several related objects: a `SourceItem`, `ProcessingRun`, one or more `MemoryRecord`s, entity nodes, meaningful predicate edges, evidence/history links, a graph-directory card, and an index task. If the process stops after writing only some of them, the memory may be incomplete or impossible to route correctly.
+An ingestion may update several related objects: a `SourceItem`, operational `IntakeReceipt`, one or more actual `ProcessingRun` attempts, `MemoryRecord`s, entity nodes, meaningful predicate edges, evidence/history links, a graph-directory card, and an index task. If the process stops after writing only some of them, the memory may be incomplete or impossible to route correctly.
 
 Neo4j transactions make a group of database operations all-or-nothing. The Python driver's managed write callback can automatically retry certain transient failures, and the driver explicitly requires transaction functions to be idempotent. External calls cannot be rolled back with the database transaction. [Neo4j Python transaction guide](https://neo4j.com/docs/python-manual/current/transactions/) [Neo4j transaction guarantees](https://neo4j.com/docs/operations-manual/current/database-internals/)
 
@@ -36,12 +36,12 @@ The core problem solved by the outbox is a **dual write**: if the graph write su
 1. Authenticate the caller and establish the authorized `scope_id` before any memory search or write.
 2. Require a client-supplied idempotency key, or have a trusted API gateway persist and return its generated key before acknowledging receipt. Allocate `ingest_request_id`, `source_item_id`, `processing_run_id`, and stable child-unit IDs before any retryable transaction. The client must retain the request key across retries; a server-generated ID that the client never received cannot deduplicate a retry after a lost response.
 3. Preserve the original input as an immutable `SourceItem`. For large/non-text content, write it to the external source/blob store under a content-addressed or otherwise immutable key, verify size and digest, then retain the reference. This write is outside Neo4j and cannot participate in Neo4j's ACID transaction.
-4. In a short **intake transaction**, check the request key, scope, and source digest. For an existing matching key, return its current durable state/result without scheduling duplicate work; for a different digest/scope, reject the request. Otherwise create the `SourceItem` metadata and a `ProcessingRun` in `RECEIVED` state with source reference/digest, scope, and stable IDs. If this commit fails, retry idempotently. If later processing fails, the durable receipt remains available for retry and status reporting.
+4. In a short **intake transaction**, check the caller-bound request key, scope, and request fingerprint (source digest, media type, provenance, and relevant metadata). For an existing matching key, return its current durable intake state without scheduling duplicate work; for a different request or scope, reject the request. Otherwise create the `SourceItem` metadata and `IntakeReceipt` in `RECEIVED` state with source reference/digest, scope, and stable IDs. Reserve the processing-run ID in the receipt, but create the separate `ProcessingRun` only when a processor claims the work. If this commit fails, retry idempotently. If later processing fails, the durable receipt and source remain available for retry and status reporting.
 5. Record request metadata and the received time once, outside the retry callback; pass stable timestamps and digests into any retry.
 
 ### Stage B — interpret and prepare outside Neo4j
 
-1. A recoverable processor claims a `RECEIVED` or due `RETRYABLE` run with a renewable lease and increasing fencing generation, then moves it to `PROCESSING`. A lease sweeper finds runs left pending after a worker/process crash. If a worker loses its lease while an LLM call is in flight, it must discard its prepared result; the final transaction checks the current fencing generation so a stale worker cannot commit.
+1. A recoverable processor claims a `RECEIVED` or due `RETRYABLE` intake receipt with a renewable lease and increasing fencing generation, then moves the receipt to `PROCESSING` and creates the actual `ProcessingRun` attempt using its reserved ID. A lease sweeper finds receipts left pending after a worker/process crash. If a worker loses its lease while an LLM call is in flight, it must discard its prepared result; the final transaction checks the current fencing generation so a stale worker cannot commit.
 2. Route the input to the parser/extractor selected for its input type under P-05/P-06. Perform LLM calls, entity resolution, evidence alignment, validation, grader checks, and any embedding generation outside the database transaction.
 3. Produce a deterministic, validated write package containing source IDs, the expected source digest, typed record payloads and their P-04c schema versions, accepted entity/relationship proposals, provenance/evidence links, applicable history links, directory-card facts, and required index operations.
 4. Reject or quarantine invalid/unresolved proposals according to the already approved policy. Do not let raw LLM output directly execute Cypher or create arbitrary labels/relationship types. If extraction produces no acceptable facts, record a terminal `COMPLETE_EMPTY` result with the source preserved; do not retry it indefinitely as though it were a transient fault.
@@ -78,7 +78,7 @@ The idempotency key identifies a **write request**, not an assertion that two eq
 - If the same key is reused with a different digest or scope, reject it as an idempotency conflict and require a new request ID.
 - Identical text arriving as separate messages is not globally collapsed solely by content hash. Duplicate/near-duplicate memory detection is a separate semantic decision under P-06.
 - A failed transaction leaves no partial graph write. If the client cannot tell whether commit succeeded (for example, connection loss at the response boundary), it must query/retry using the same request ID and compare the durable result.
-- If that same request key is received while the run is still `RECEIVED`, `PROCESSING`, or `RETRYABLE`, return the recorded state and do not start a second worker for it. An explicit reprocessing request uses a new `processing_run_id` (and request key) linked to the retained source.
+- If that same request key is received while its `IntakeReceipt` is `RECEIVED`, `PROCESSING`, or `RETRYABLE`, return the recorded intake state and do not start a second worker for it. An explicit reprocessing request uses a new receipt/request identity and a new `processing_run_id` linked to the retained source.
 
 ### 4.2 Stable IDs and Cypher behavior
 
@@ -88,9 +88,9 @@ The idempotency key identifies a **write request**, not an assertion that two eq
 - A same-ID, different-content conflict must not silently overwrite an accepted record. Create a new version linked through `UPDATES`/`EXTENDS` when semantically appropriate, or reject for review.
 - Distinguish retryable Neo4j transient errors from permanent errors; use bounded retries/backoff and report exhausted retries with the request ID for recovery.
 
-### 4.3 Processing-run state and recovery
+### 4.3 Intake status, processing attempts, and recovery
 
-Use a small explicit state machine rather than inferring progress from missing nodes:
+Use an explicit status on the durable `IntakeReceipt`, rather than inferring progress from missing nodes. A parser/extractor `ProcessingRun` represents an actual processing attempt, so it does not exist in `RECEIVED` before a worker starts:
 
 ```text
 RECEIVED → PROCESSING → COMPLETE
@@ -98,7 +98,7 @@ RECEIVED → PROCESSING → COMPLETE
                     ↘ REJECTED / COMPLETE_EMPTY / FAILED_FINAL
 ```
 
-- `RECEIVED`: durable source reference is registered; processing has not started.
+- `RECEIVED`: durable source reference and request receipt are registered; processing has not started.
 - `PROCESSING`: a worker owns a renewable lease and fencing generation.
 - `RETRYABLE`: transient provider/network/rate-limit failure; retain error class and next-attempt time.
 - `COMPLETE`: all expected accepted units committed and verified.
@@ -106,7 +106,7 @@ RECEIVED → PROCESSING → COMPLETE
 - `REJECTED`: validation/grader policy rejected the proposed write; preserve source and reason, but do not treat it as an accepted fact.
 - `FAILED_FINAL`: no automatic retry remains; preserve source and diagnostics for an explicit retry/reprocess decision.
 
-The validated package is materialized in one transaction; `MATERIALIZING` can be a transient in-process phase but is not a persisted state. The processor must periodically scan and reclaim expired leases/pending runs. Use a bounded retry schedule with jitter, a maximum age/attempt policy, and visible metrics for the oldest pending item. Database time or a single authoritative lease clock should drive expiration to avoid inconsistent host clocks. A human or supervisor can explicitly create a new run for a terminal/rejected source without overwriting the previous run.
+The receipt's processing-run ID is reserved at intake so a lost response can be reconciled; M6/M10 create and persist the actual versioned `ProcessingRun` when processing begins. The validated package is materialized in one transaction; `MATERIALIZING` can be a transient in-process phase but is not a persisted state. The processor must periodically scan and reclaim expired leases/pending receipts. Use a bounded retry schedule with jitter, a maximum age/attempt policy, and visible metrics for the oldest pending item. Database time or a single authoritative lease clock should drive expiration to avoid inconsistent host clocks. A human or supervisor can explicitly create a new receipt/run for a terminal/rejected source without overwriting the previous attempt.
 
 ## 5. Atomic unit sizing and large inputs
 
@@ -126,7 +126,7 @@ Use these rules:
 Neo4j and the source/blob store do not share a single ACID transaction. Follow **blob first, graph reference second**:
 
 1. Write the immutable source object, then verify that it can be read back and its expected digest/size match.
-2. Commit the graph intake receipt (`SourceItem` and pending `ProcessingRun`) with the source key/digest before interpretation starts. After extraction and validation, commit derived memory records and semantic graph changes in the separate atomic materialization transaction.
+2. Commit the graph intake receipt (`SourceItem` and `IntakeReceipt` in `RECEIVED`, with the processing-run ID reserved) with the source key/digest before interpretation starts. Create the separate `ProcessingRun` when processing starts. After extraction and validation, commit derived memory records and semantic graph changes in the separate atomic materialization transaction.
 3. If intake commit fails, keep the object for a grace period and reconcile by request/source ID. Do not delete it immediately based on a timeout or error response because the intake commit outcome may be uncertain.
 4. Garbage collection may delete only objects proven unreferenced after a safety delay and a fresh graph/reference scan. It must not race with active ingestion or backup assembly.
 5. Backups record a database snapshot identifier/cutoff plus the source/blob manifest; P-04e defines the full cross-store backup/restore procedure.
@@ -161,7 +161,7 @@ This supplement does not change P-06.3's approved correction policy or P-04d's t
 |---|---|---|---|
 | Parser/LLM/grader fails before database write | Perform all external/model work before transaction; processing-run state and error classification | Retry preprocessing or retain source as unprocessed; do not write guessed facts | Source is retained but not yet usable as typed memory |
 | Database transaction fails after some statements | Put the complete bounded graph mutation in one ACID transaction; no split Cypher commits for ordinary unit | Roll back and retry only if classified transient; inspect same request ID | External blob may remain orphaned; reconciler handles it |
-| Process crashes after the intake receipt commits but before parsing is queued | Durable `RECEIVED` state; background scanner recovers pending/expired runs; run status is queryable | Reclaim with a new lease/fencing generation and resume; cap retries and surface old runs | A provider outage can leave sources pending for an extended period |
+| Process crashes after the intake receipt commits but before parsing is queued | Durable `RECEIVED` state; background scanner recovers pending/expired receipts; intake status is queryable | Reclaim with a new lease/fencing generation and resume; cap retries and surface old pending receipts | A provider outage can leave sources pending for an extended period |
 | Same request arrives while an earlier attempt is still processing | Same request key/digest returns the existing run state; atomic claim/lease prevents duplicate processors | Resume existing run; only an explicit reprocess creates a new run/key | Concurrent clients may see `PROCESSING` rather than an immediate answer |
 | A slow worker returns after its lease expired and another worker reclaimed the run | Renewable lease plus monotonic fencing generation; final materialization checks current generation | Reject stale result; newer owner continues; preserve stale output only as diagnostic, not accepted memory | Long LLM latency can waste compute before lease loss is detected |
 | Retryable and permanent processing failures are confused | Error taxonomy: transient timeout/rate limit/temporary DB error vs invalid schema/policy rejection/permanent provider error; bounded backoff and max age | Retry only transient failures; mark rejected/terminal states and allow reviewed reprocess | Provider errors can be misclassified and delay recovery |
