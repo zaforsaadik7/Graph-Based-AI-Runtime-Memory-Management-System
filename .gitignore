@@ -19,6 +19,7 @@ node_modules/
 dist/
 build/
 *.egg-info/
+/prototype/migrations/target/
 
 # Local Neo4j data, logs, and backups
 neo4j/data/
