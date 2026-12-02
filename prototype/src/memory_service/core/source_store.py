@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import math
 import os
 import re
 import secrets
@@ -52,16 +51,34 @@ class StoredSource:
 
 
 @dataclass(frozen=True)
-class SourceObjectCandidate:
-    """A source object old enough to be considered by safe reconciliation."""
+class FileIdentity:
+    """Stable local-file identity captured for a reviewed cleanup plan."""
+
+    size_bytes: int
+    device_id: int
+    file_id: int
+
+
+@dataclass(frozen=True)
+class SourceObjectCandidate(FileIdentity):
+    """A content-addressed source object found during cleanup planning."""
 
     payload_ref: str
-    modified_at: float
-    size_bytes: int
+
+
+@dataclass(frozen=True)
+class StagingFileCandidate(FileIdentity):
+    """A staged file found after obtaining its writer/cleanup lock."""
+
+    name: str
+    content_sha256: str
 
 
 class SourceStore(Protocol):
     """Backend-neutral contract for writing and verifying original input bytes."""
+
+    root: Path
+    cleanup_plan_root: Path
 
     def stage(self, scope_id: str, stream: BinaryIO) -> StagedSource: ...
 
@@ -73,21 +90,15 @@ class SourceStore(Protocol):
 
     def object_lock(self, payload_ref: str) -> object: ...
 
-    def iter_objects_older_than(self, cutoff: float) -> Iterator[SourceObjectCandidate]: ...
+    def iter_objects(self) -> Iterator[SourceObjectCandidate]: ...
 
-    def object_is_older_than(self, payload_ref: str, cutoff: float) -> bool: ...
+    def inspect_object(self, payload_ref: str) -> SourceObjectCandidate | None: ...
 
     def delete_object(self, payload_ref: str) -> bool: ...
 
-    def mark_orphan_candidate(self, payload_ref: str, *, at: float) -> float: ...
+    def iter_staging_candidates(self) -> Iterator[StagingFileCandidate]: ...
 
-    def orphan_marked_at(self, payload_ref: str) -> float | None: ...
-
-    def clear_orphan_marker(self, payload_ref: str) -> None: ...
-
-    def cleanup_staging(self, cutoff: float) -> int: ...
-
-    def count_staging_older_than(self, cutoff: float) -> int: ...
+    def delete_staging_candidate(self, candidate: StagingFileCandidate) -> bool: ...
 
     def payload_ref(self, scope_id: str, digest: str) -> str: ...
 
@@ -112,19 +123,20 @@ class ContentAddressedFileStore:
         if self.root == repo or repo in self.root.parents or self.root in repo.parents:
             raise ValueError("source store root must be outside the repository")
         self.max_source_bytes = max_source_bytes
+        self.case_insensitive_paths = os.name == "nt"
         self.staging_root = self.root / ".staging"
         self.lock_root = self.root / ".locks"
-        self.orphan_root = self.root / ".orphans"
+        self.cleanup_plan_root = self.root / ".cleanup-plans"
         self.root.mkdir(parents=True, exist_ok=True)
         self.staging_root.mkdir(parents=True, exist_ok=True)
         self.lock_root.mkdir(parents=True, exist_ok=True)
-        self.orphan_root.mkdir(parents=True, exist_ok=True)
+        self.cleanup_plan_root.mkdir(parents=True, exist_ok=True)
         if self.staging_root.is_symlink():
             raise ValueError("source store staging directory cannot be a symbolic link")
         if self.lock_root.is_symlink():
             raise ValueError("source store lock directory cannot be a symbolic link")
-        if self.orphan_root.is_symlink():
-            raise ValueError("source store orphan marker directory cannot be a symbolic link")
+        if self.cleanup_plan_root.is_symlink():
+            raise ValueError("source store cleanup-plan directory cannot be a symbolic link")
 
     @classmethod
     def from_environment(cls, *, repository_root: str | Path) -> ContentAddressedFileStore:
@@ -263,58 +275,6 @@ class ContentAddressedFileStore:
         namespace = hashlib.sha256(scope_id.encode("utf-8")).hexdigest()
         return f"filecas://{namespace}/{digest}"
 
-    def mark_orphan_candidate(self, payload_ref: str, *, at: float) -> float:
-        namespace, digest = _parse_payload_ref(payload_ref)
-        marker = self._orphan_marker_path(namespace, digest)
-        marker.parent.mkdir(parents=True, exist_ok=True)
-        if marker.is_symlink():
-            raise SourceIntegrityError("orphan marker cannot be a symbolic link")
-        try:
-            marked_at = float(marker.read_text(encoding="ascii"))
-            if math.isfinite(marked_at) and marked_at >= 0:
-                return marked_at
-            raise ValueError("orphan marker timestamp is outside the valid range")
-        except FileNotFoundError:
-            pass
-        except ValueError:
-            marker.unlink(missing_ok=True)
-        try:
-            with marker.open("x", encoding="ascii") as stream:
-                stream.write(f"{at:.6f}")
-                stream.flush()
-                os.fsync(stream.fileno())
-            return at
-        except FileExistsError:
-            return float(marker.read_text(encoding="ascii"))
-
-    def orphan_marked_at(self, payload_ref: str) -> float | None:
-        namespace, digest = _parse_payload_ref(payload_ref)
-        marker = self._orphan_marker_path(namespace, digest)
-        if marker.is_symlink():
-            raise SourceIntegrityError("orphan marker cannot be a symbolic link")
-        try:
-            marked_at = float(marker.read_text(encoding="ascii"))
-            if not math.isfinite(marked_at) or marked_at < 0:
-                raise ValueError("orphan marker timestamp is outside the valid range")
-            return marked_at
-        except FileNotFoundError:
-            return None
-        except ValueError as error:
-            raise SourceIntegrityError("orphan marker timestamp is invalid") from error
-
-    def clear_orphan_marker(self, payload_ref: str) -> None:
-        namespace, digest = _parse_payload_ref(payload_ref)
-        marker = self._orphan_marker_path(namespace, digest)
-        if marker.is_symlink():
-            raise SourceIntegrityError("orphan marker cannot be a symbolic link")
-        marker.unlink(missing_ok=True)
-
-    def _orphan_marker_path(self, namespace: str, digest: str) -> Path:
-        path = self.orphan_root / namespace / f"{digest}.orphaned-at"
-        if self.orphan_root not in path.resolve().parents:
-            raise ValueError("orphan marker path escaped the configured store")
-        return path
-
     def object_lock(self, payload_ref: str):
         namespace, digest = _parse_payload_ref(payload_ref)
         shard = int(hashlib.sha256(f"{namespace}:{digest}".encode()).hexdigest()[:8], 16)
@@ -324,7 +284,7 @@ class ContentAddressedFileStore:
         shard = int(hashlib.sha256(staging_name.encode()).hexdigest()[:8], 16)
         return _AdvisoryFileLock(self.lock_root / f"staging-{shard % STAGING_LOCK_SHARDS:04d}.lock")
 
-    def iter_objects_older_than(self, cutoff: float) -> Iterator[SourceObjectCandidate]:
+    def iter_objects(self) -> Iterator[SourceObjectCandidate]:
         for namespace_dir in self.root.iterdir():
             if not namespace_dir.is_dir() or namespace_dir.is_symlink():
                 continue
@@ -342,19 +302,28 @@ class ContentAddressedFileStore:
                         stat = path.stat()
                     except FileNotFoundError:
                         continue
-                    if stat.st_mtime <= cutoff and path.parent.name == path.name[:2]:
+                    if path.parent.name == path.name[:2]:
                         yield SourceObjectCandidate(
                             payload_ref=f"filecas://{namespace_dir.name}/{path.name}",
-                            modified_at=stat.st_mtime,
                             size_bytes=stat.st_size,
+                            device_id=stat.st_dev,
+                            file_id=stat.st_ino,
                         )
 
-    def object_is_older_than(self, payload_ref: str, cutoff: float) -> bool:
+    def inspect_object(self, payload_ref: str) -> SourceObjectCandidate | None:
         namespace, digest = _parse_payload_ref(payload_ref)
-        path = (self.root / namespace / digest[:2] / digest).resolve()
-        if self.root not in path.parents or path.is_symlink() or not path.is_file():
-            return False
-        return path.stat().st_mtime <= cutoff
+        path = self.root / namespace / digest[:2] / digest
+        if path.is_symlink() or not path.is_file():
+            return None
+        if self.root not in path.resolve().parents:
+            raise ValueError("source reference escaped the configured store")
+        stat = path.stat()
+        return SourceObjectCandidate(
+            payload_ref=payload_ref,
+            size_bytes=stat.st_size,
+            device_id=stat.st_dev,
+            file_id=stat.st_ino,
+        )
 
     def delete_object(self, payload_ref: str) -> bool:
         namespace, digest = _parse_payload_ref(payload_ref)
@@ -365,37 +334,61 @@ class ContentAddressedFileStore:
             raise SourceIntegrityError("source object cannot be a symbolic link")
         try:
             path.unlink()
-            self.clear_orphan_marker(payload_ref)
             return True
         except FileNotFoundError:
             return False
 
-    def cleanup_staging(self, cutoff: float) -> int:
-        removed = 0
+    def iter_staging_candidates(self) -> Iterator[StagingFileCandidate]:
         for path in self.staging_root.glob("source-*.part"):
-            if path.is_symlink() or not path.is_file():
-                continue
-            with self._staging_lock(path.name):
-                if path.is_file() and path.stat().st_mtime <= cutoff:
-                    try:
-                        path.unlink()
-                        removed += 1
-                    except FileNotFoundError:
-                        continue
-        return removed
-
-    def count_staging_older_than(self, cutoff: float) -> int:
-        count = 0
-        for path in self.staging_root.glob("source-*.part"):
-            if path.is_symlink() or not path.is_file():
+            if (
+                not re.fullmatch(r"source-[0-9a-f]{32}\.part", path.name)
+                or path.is_symlink()
+                or not path.is_file()
+            ):
                 continue
             with self._staging_lock(path.name):
                 try:
-                    if path.is_file() and path.stat().st_mtime <= cutoff:
-                        count += 1
+                    if path.is_file() and not path.is_symlink():
+                        stat = path.stat()
+                        yield StagingFileCandidate(
+                            name=path.name,
+                            size_bytes=stat.st_size,
+                            device_id=stat.st_dev,
+                            file_id=stat.st_ino,
+                            content_sha256=self._hash_file(path),
+                        )
                 except FileNotFoundError:
                     continue
-        return count
+
+    def delete_staging_candidate(self, candidate: StagingFileCandidate) -> bool:
+        if not re.fullmatch(r"source-[0-9a-f]{32}\.part", candidate.name):
+            raise ValueError("invalid staging candidate name")
+        path = self.staging_root / candidate.name
+        if path.is_symlink():
+            return False
+        with self._staging_lock(path.name):
+            try:
+                stat = path.stat()
+            except FileNotFoundError:
+                return False
+            if (
+                not path.is_file()
+                or stat.st_size != candidate.size_bytes
+                or stat.st_dev != candidate.device_id
+                or stat.st_ino != candidate.file_id
+                or self._hash_file(path) != candidate.content_sha256
+            ):
+                return False
+            path.unlink()
+            return True
+
+    @staticmethod
+    def _hash_file(path: Path) -> str:
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            while chunk := source.read(CHUNK_SIZE):
+                digest.update(chunk)
+        return digest.hexdigest()
 
     def _check_staging_path(self, staged: StagedSource) -> None:
         path = staged.staging_path.resolve()
