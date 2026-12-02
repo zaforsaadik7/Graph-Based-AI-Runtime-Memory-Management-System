@@ -112,12 +112,26 @@ def test_immutable_source_and_unknown_top_level_fields_are_rejected() -> None:
     source = SourceItem(
         source_id="source:4",
         scope_id="scope:private",
-        payload="original",
+        payload={"nested": [{"value": "original"}]},
         recorded_at=NOW,
-        provenance=Provenance(kind="conversation_turn"),
+        provenance=Provenance(kind="conversation_turn", details={"channel": "chat"}),
+        source_metadata={"filename": "original.txt"},
     )
     with pytest.raises(ValidationError):
         source.scope_id = "scope:other"
+    with pytest.raises(TypeError, match="immutable"):
+        source.payload["nested"][0]["value"] = "changed"
+    with pytest.raises(TypeError, match="immutable"):
+        source.payload["nested"].append({"value": "changed"})
+    with pytest.raises(TypeError, match="immutable"):
+        source.provenance.details["channel"] = "changed"
+    with pytest.raises(TypeError, match="immutable"):
+        source.source_metadata["filename"] = "changed.txt"
+
+    restored = SourceItem.model_validate_json(source.model_dump_json())
+    assert restored == source
+    assert restored.payload["nested"][0]["value"] == "original"
+
     with pytest.raises(ValidationError, match="extra"):
         SourceItem(
             source_id="source:5",

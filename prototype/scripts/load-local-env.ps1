@@ -20,11 +20,14 @@ foreach ($setting in @('JAVA_HOME', 'NEO4J_HOME', 'NEO4J_DATA_DIR', 'NEO4J_LOG_D
         throw "Set $setting in prototype/.env before running this command."
     }
 }
-$projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$projectPrefix = $projectRoot.TrimEnd('\') + '\'
+$repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+$repositoryPrefix = $repositoryRoot.TrimEnd('\') + '\'
 foreach ($setting in @('JAVA_HOME', 'NEO4J_HOME', 'NEO4J_DATA_DIR', 'NEO4J_LOG_DIR')) {
     $path = [IO.Path]::GetFullPath([Environment]::GetEnvironmentVariable($setting, 'Process'))
-    if ($path.StartsWith($projectPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+    if (
+        $path.Equals($repositoryRoot, [StringComparison]::OrdinalIgnoreCase) -or
+        $path.StartsWith($repositoryPrefix, [StringComparison]::OrdinalIgnoreCase)
+    ) {
         throw "$setting must point outside the repository so local runtime files cannot be committed."
     }
     [Environment]::SetEnvironmentVariable($setting, $path, 'Process')

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -19,6 +19,7 @@ from pydantic import (
     StrictInt,
     StrictStr,
     StringConstraints,
+    field_serializer,
     field_validator,
     model_validator,
 )
@@ -29,10 +30,80 @@ type JsonScalar = StrictStr | StrictInt | FiniteFloat | StrictBool | None
 type JsonValue = JsonScalar | list[JsonValue] | dict[str, JsonValue]
 
 
+class FrozenDict(dict[str, Any]):
+    """A JSON-serializable dictionary that rejects ordinary in-place edits."""
+
+    def __init__(self, values: dict[str, Any]) -> None:
+        dict.__init__(self, values)
+
+    @staticmethod
+    def _reject_mutation(*args: Any, **kwargs: Any) -> None:
+        raise TypeError("contract JSON data is immutable")
+
+    __setitem__ = _reject_mutation
+    __delitem__ = _reject_mutation
+    clear = _reject_mutation
+    pop = _reject_mutation
+    popitem = _reject_mutation
+    setdefault = _reject_mutation
+    update = _reject_mutation
+    __ior__ = _reject_mutation
+
+
+class FrozenList(list[Any]):
+    """A JSON-serializable list that rejects ordinary in-place edits."""
+
+    def __init__(self, values: list[Any]) -> None:
+        list.__init__(self, values)
+
+    @staticmethod
+    def _reject_mutation(*args: Any, **kwargs: Any) -> None:
+        raise TypeError("contract JSON data is immutable")
+
+    __setitem__ = _reject_mutation
+    __delitem__ = _reject_mutation
+    __iadd__ = _reject_mutation
+    __imul__ = _reject_mutation
+    append = _reject_mutation
+    clear = _reject_mutation
+    extend = _reject_mutation
+    insert = _reject_mutation
+    pop = _reject_mutation
+    remove = _reject_mutation
+    reverse = _reject_mutation
+    sort = _reject_mutation
+
+
+def _freeze_nested(value: Any) -> Any:
+    if isinstance(value, dict):
+        return FrozenDict({key: _freeze_nested(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return FrozenList([_freeze_nested(item) for item in value])
+    if isinstance(value, tuple):
+        return tuple(_freeze_nested(item) for item in value)
+    if isinstance(value, set):
+        return frozenset(_freeze_nested(item) for item in value)
+    return value
+
+
+def _thaw_json(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _thaw_json(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_thaw_json(item) for item in value]
+    return value
+
+
 class ContractModel(BaseModel):
     """Reject unknown contract fields while allowing explicit extension objects."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, validate_assignment=True)
+
+    @model_validator(mode="after")
+    def freeze_nested_values(self) -> ContractModel:
+        for field_name, value in self.__dict__.items():
+            object.__setattr__(self, field_name, _freeze_nested(value))
+        return self
 
 
 class Operation(StrEnum):
@@ -153,6 +224,10 @@ class Provenance(ContractModel):
     source_system: NonEmpty | None = None
     details: dict[str, JsonValue] = Field(default_factory=dict)
 
+    @field_serializer("details")
+    def serialize_details(self, value: dict[str, JsonValue]) -> dict[str, JsonValue]:
+        return _thaw_json(value)
+
 
 class ContentDigest(ContractModel):
     algorithm: Literal["sha256"]
@@ -165,6 +240,10 @@ class Locator(ContractModel):
     kind: NonEmpty
     coordinates: dict[str, JsonValue] = Field(default_factory=dict)
     original_label: str | None = None
+
+    @field_serializer("coordinates")
+    def serialize_coordinates(self, value: dict[str, JsonValue]) -> dict[str, JsonValue]:
+        return _thaw_json(value)
 
 
 class SourceItem(ContractModel):
@@ -182,6 +261,10 @@ class SourceItem(ContractModel):
     parent_source_id: NonEmpty | None = None
     container_locator: Locator | None = None
     supersedes_source_id: NonEmpty | None = None
+
+    @field_serializer("payload", "source_metadata")
+    def serialize_source_json(self, value: Any) -> Any:
+        return _thaw_json(value)
 
     @field_validator("recorded_at")
     @classmethod
@@ -313,6 +396,10 @@ class MemoryRecord(ContractModel):
     confidence: Confidence | None = None
     lifecycle_state: LifecycleState
     scope_id: NonEmpty
+
+    @field_serializer("payload")
+    def serialize_memory_payload(self, value: Any) -> Any:
+        return _thaw_json(value)
 
     @field_validator("recorded_at")
     @classmethod
