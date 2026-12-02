@@ -29,4 +29,9 @@
     <neo4j:cypher>CREATE CONSTRAINT typed_value_id_unique IF NOT EXISTS FOR (n:TypedValue) REQUIRE n.value_id IS UNIQUE</neo4j:cypher>
     <neo4j:cypher>CREATE INDEX entity_graph_name IF NOT EXISTS FOR (n:Entity) ON (n.graph_id, n.canonical_name)</neo4j:cypher>
   </changeSet>
+
+  <changeSet id="m5-001-durable-intake-receipts" author="graph-memory-team">
+    <neo4j:cypher>CREATE CONSTRAINT intake_receipt_id_unique IF NOT EXISTS FOR (n:IntakeReceipt) REQUIRE n.intake_id IS UNIQUE</neo4j:cypher>
+    <neo4j:cypher>CREATE INDEX intake_scope_status_received IF NOT EXISTS FOR (n:IntakeReceipt) ON (n.scope_id, n.status, n.received_at)</neo4j:cypher>
+  </changeSet>
 </databaseChangeLog>
