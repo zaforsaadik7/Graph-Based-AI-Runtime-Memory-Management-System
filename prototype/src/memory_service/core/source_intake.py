@@ -160,8 +160,24 @@ class SourceIntakeService:
 
     def _verify_existing_source(self, receipt: IntakeReceipt) -> None:
         source = self.repository.get_source(receipt.source_id, receipt.scope_id)
-        if source is None or source.content_digest is None:
+        if (
+            source is None
+            or source.source_id != receipt.source_id
+            or source.scope_id != receipt.scope_id
+            or source.content_digest is None
+            or source.content_digest.algorithm != "sha256"
+            or source.payload_ref is None
+        ):
             raise IntakeIntegrityError("durable intake receipt has no matching source")
+        source_fingerprint = _request_fingerprint(
+            scope_id=source.scope_id,
+            digest=source.content_digest.value,
+            declared_media_type=source.declared_media_type,
+            provenance=source.provenance,
+            source_metadata=source.source_metadata,
+        )
+        if source_fingerprint != receipt.request_fingerprint:
+            raise IntakeIntegrityError("stored source metadata does not match its intake receipt")
         self.source_store.verify(receipt.scope_id, source.content_digest.value)
 
 
