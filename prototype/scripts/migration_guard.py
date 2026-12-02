@@ -33,12 +33,14 @@ EXPECTED_INDEXES = {
     "registry_change_time",
     "entity_graph_name",
     "intake_scope_status_received",
+    "source_payload_ref",
 }
 EXPECTED_CHANGESETS = [
     "m4-001-identity-constraints",
     "m4-002-routing-and-state-indexes",
     "m4-003-typed-values-and-graph-local-entities",
     "m5-001-durable-intake-receipts",
+    "m5-002-source-reference-index",
 ]
 APPLICATION_LABELS = [
     "MemoryGraph",
