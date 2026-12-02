@@ -1,6 +1,6 @@
 # M4 — Neo4j Layout, IDs, Constraints, and Migrations
 
-**Status:** Complete after the user-approved M4 remediation on 2026-12-03. M5 is next.
+**Status:** Complete after the user-approved M4 remediation on 2026-12-03. At M4 close, M5 was the next module; see the current implementation plan for present status.
 **Governing plan:** [`../../../48_prototype_implementation_plan.md`](../../../48_prototype_implementation_plan.md)
 **Approved design sources:** [`../../../06_main_architecture.md`](../../../06_main_architecture.md), [`../../../25_neo4j_graph_storage_layout_proposal.md`](../../../25_neo4j_graph_storage_layout_proposal.md), and [`../../../26_p04c_schema_migrations_proposal.md`](../../../26_p04c_schema_migrations_proposal.md).
 
