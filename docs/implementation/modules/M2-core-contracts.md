@@ -69,4 +69,10 @@ The same locked sync and checks were repeated in a fresh virtual environment und
 - `README.md` and `48_prototype_implementation_plan.md` (current module status)
 - This M2 module record.
 
-Commit hashes are recorded in the Git history after the module commits are pushed.
+### Commits
+
+- `2f616d0` — implement core memory and caller contracts, tests, and direct Pydantic pin.
+- `8849ec6` — record the M2 decisions and verification results.
+- `e390c4c` — update the repository status to M2 complete and M3 next.
+
+All three commits were pushed to `origin/main`.
