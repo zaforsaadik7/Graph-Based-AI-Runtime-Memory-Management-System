@@ -90,7 +90,7 @@ The modules below form the full approved implementation path. Several are too la
 
 ## 5. Three-day schedule and scope conflict
 
-The approved architecture includes 22 implementation modules plus the already completed repository baseline. It includes broad parser comparison, source-preserving transactional ingestion, guarded multi-scope API, race-safe writes/deletion/restore, TERRA compatibility, gated maintenance modules, and a research evaluation across approved benchmarks. **The user selected Option A: keep the full approved scope and allow the time required to implement and check it.** The three-day coursework slice is not the selected path. Completing and thoroughly checking all of the approved work in three days is not a credible commitment; this is an engineering feasibility judgment from the listed scope, not a measured project estimate.
+The approved plan contains 21 implementation modules (M1–M21) plus the completed M0 repository baseline: 22 module entries total. It includes broad parser comparison, source-preserving transactional ingestion, guarded multi-scope API, race-safe writes/deletion/restore, TERRA compatibility, gated maintenance modules, and a research evaluation across approved benchmarks. **The user selected Option A: keep the full approved scope and allow the time required to implement and check it.** The three-day coursework slice is not the selected path. Completing and thoroughly checking all of the approved work in three days is not a credible commitment; this is an engineering feasibility judgment from the listed scope, not a measured project estimate.
 
 The no-quality-reduction rule means there are only two honest ways to proceed:
 
