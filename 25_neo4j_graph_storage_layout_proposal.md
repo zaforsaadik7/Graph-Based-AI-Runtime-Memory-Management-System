@@ -24,7 +24,7 @@ Use stable node labels for the durable record families, meaningful relationship 
 ### Relationships
 
 - Structural/provenance: `HAS_DIRECTORY_ENTRY`, `CONTAINS_SOURCE`, `PRODUCED`, `SUPPORTED_BY`, `MENTIONS`, and event `HAS_ROLE`/named role relationships.
-- History: `UPDATES` and `EXTENDS` connect the applicable versioned memory records. They do not overwrite or delete earlier records.
+- History: `UPDATES` and `EXTENDS` connect the applicable versioned memory records. They do not overwrite or delete earlier records. The directed edge runs **from the prior record to the newer record**, creating an appendable chronological chain; a historical query can traverse the chain backward.
 - Meaningful semantic projection: preserve actual predicates such as `USES_FRAMEWORK`, `WORKS_ON`, or `FRIEND_OF` between the relevant entity/value nodes. Each projected relationship carries or points to the authoritative `memory_id`, plus the graph/scope, temporal/version, and qualifier references needed to select the right claim. Multiple source-backed assertions remain separate records/relationship instances; do not merge their evidence or viewpoints into one untraceable edge.
 - `DERIVES` is only created at query time under the accepted architecture, labeled as inference, and carries its supporting record IDs; it is not stored as a direct source fact.
 
