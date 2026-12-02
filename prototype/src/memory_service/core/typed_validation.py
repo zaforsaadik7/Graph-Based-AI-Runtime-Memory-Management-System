@@ -9,6 +9,7 @@ from memory_service.core.record_schemas import (
     ArgumentKind,
     EntityMentionValue,
     EntityReferenceValue,
+    EventPayload,
     FactClaimPayload,
     LiteralValue,
     PayloadModel,
@@ -16,8 +17,11 @@ from memory_service.core.record_schemas import (
     parse_memory_record,
 )
 from memory_service.core.relation_registry import (
+    DEFAULT_EVENT_KIND_REGISTRY,
     DEFAULT_RELATION_REGISTRY,
     EndpointFamily,
+    EventKindRegistrySnapshot,
+    EventKindResolution,
     RelationRegistrySnapshot,
     RelationResolution,
     ResolutionState,
@@ -30,6 +34,7 @@ class TypedRecordValidation:
 
     payload: PayloadModel
     predicate_resolution: RelationResolution | None
+    event_kind_resolution: EventKindResolution | None
 
     @property
     def approved_predicate_for_projection(self) -> bool:
@@ -38,17 +43,50 @@ class TypedRecordValidation:
             and self.predicate_resolution.state == ResolutionState.RESOLVED
         )
 
+    @property
+    def approved_event_kind_for_projection(self) -> bool:
+        return (
+            self.event_kind_resolution is not None
+            and self.event_kind_resolution.state == ResolutionState.RESOLVED
+        )
+
 
 def validate_memory_record_candidate(
     record: MemoryRecord,
     *,
     extraction_registry_version: str,
+    extraction_event_kind_registry_version: str | None = None,
     relation_registry: RelationRegistrySnapshot = DEFAULT_RELATION_REGISTRY,
+    event_kind_registry: EventKindRegistrySnapshot = DEFAULT_EVENT_KIND_REGISTRY,
 ) -> TypedRecordValidation:
     """Validate a candidate and hold unknown/stale predicates without inventing edges."""
     payload = parse_memory_record(record)
+    if isinstance(payload, EventPayload):
+        if extraction_event_kind_registry_version is None:
+            event_resolution = EventKindResolution(
+                requested_label=payload.event_kind,
+                registry_version=event_kind_registry.registry_version,
+                state=ResolutionState.PENDING,
+                reason="missing_event_kind_registry_version_requires_revalidation",
+            )
+            return TypedRecordValidation(
+                payload=payload,
+                predicate_resolution=None,
+                event_kind_resolution=event_resolution,
+            )
+        event_resolution = event_kind_registry.resolve_extraction_candidate(
+            payload.event_kind,
+            extraction_registry_version=extraction_event_kind_registry_version,
+        )
+        return TypedRecordValidation(
+            payload=payload,
+            predicate_resolution=None,
+            event_kind_resolution=event_resolution,
+        )
     if not isinstance(payload, FactClaimPayload):
-        return TypedRecordValidation(payload=payload, predicate_resolution=None)
+        return TypedRecordValidation(
+            payload=payload, predicate_resolution=None, event_kind_resolution=None
+        )
 
     frame = payload.proposition
     initial = relation_registry.resolve_extraction_candidate(
@@ -56,7 +94,9 @@ def validate_memory_record_candidate(
         extraction_registry_version=extraction_registry_version,
     )
     if initial.state != ResolutionState.RESOLVED or initial.predicate_id is None:
-        return TypedRecordValidation(payload=payload, predicate_resolution=initial)
+        return TypedRecordValidation(
+            payload=payload, predicate_resolution=initial, event_kind_resolution=None
+        )
 
     definition = next(
         relation
@@ -74,7 +114,9 @@ def validate_memory_record_candidate(
             state=ResolutionState.PENDING,
             reason=f"required_relation_role_missing:{missing}",
         )
-        return TypedRecordValidation(payload=payload, predicate_resolution=pending)
+        return TypedRecordValidation(
+            payload=payload, predicate_resolution=pending, event_kind_resolution=None
+        )
 
     resolved = relation_registry.resolve_extraction_candidate(
         frame.predicate_text,
@@ -82,7 +124,9 @@ def validate_memory_record_candidate(
         source_family=_endpoint_family(source),
         target_family=_endpoint_family(target),
     )
-    return TypedRecordValidation(payload=payload, predicate_resolution=resolved)
+    return TypedRecordValidation(
+        payload=payload, predicate_resolution=resolved, event_kind_resolution=None
+    )
 
 
 def _endpoint_family(value: object) -> EndpointFamily:
