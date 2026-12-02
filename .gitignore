@@ -11,6 +11,8 @@ venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.coverage
+htmlcov/
 .mypy_cache/
 .ruff_cache/
 node_modules/
@@ -37,6 +39,9 @@ neo4j/backups/
 
 # Evaluation data with external redistribution terms not yet reviewed
 /data/locomo10.json
+
+# Prototype run outputs remain local until reviewed and intentionally exported.
+/prototype/runs/
 
 # Superseded proposal and architecture exports
 /output/pdf/graph_based_ai_memory_proposal.*
