@@ -1,46 +1,72 @@
-"""Reconcile aged source-store objects against authoritative Neo4j references."""
+"""Plan and apply reviewed cleanup of unreferenced source-store files."""
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import sys
+import uuid
 from pathlib import Path
 
 from neo4j import GraphDatabase
 
 from memory_service.core.neo4j_intake import Neo4jIntakeRepository
 from memory_service.core.neo4j_target import is_local_bolt_uri
-from memory_service.core.source_reconciliation import SourceReconciler
+from memory_service.core.source_reconciliation import CleanupManifest, SourceReconciler
 from memory_service.core.source_store import ContentAddressedFileStore
+
+
+def _manifest_path(store: ContentAddressedFileStore, value: str | None) -> Path:
+    raw_path = Path(value) if value else store.cleanup_plan_root / f"cleanup-{uuid.uuid4()}.json"
+    base = store.cleanup_plan_root.resolve()
+    unresolved_path = base / raw_path if not raw_path.is_absolute() else raw_path
+    if unresolved_path.is_symlink():
+        raise ValueError("cleanup manifest cannot be a symbolic link")
+    path = unresolved_path.resolve()
+    if base not in path.parents:
+        raise ValueError(
+            "cleanup manifest must be inside the source store's .cleanup-plans directory"
+        )
+    if path.suffix.lower() != ".json":
+        raise ValueError("cleanup manifest filename must end in .json")
+    return path
+
+
+def _write_new_manifest(path: Path, content: str) -> None:
+    descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
+        stream.write(content)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def _read_manifest(store: ContentAddressedFileStore, value: str) -> CleanupManifest:
+    path = _manifest_path(store, value)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("cleanup manifest must be an existing regular file")
+    if path.stat().st_size > 16 * 1024 * 1024:
+        raise ValueError("cleanup manifest exceeds the size limit")
+    return CleanupManifest.from_json(path.read_text(encoding="utf-8"))
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="report cleanup candidates without deleting files",
+    commands = parser.add_subparsers(dest="command", required=True)
+    plan_parser = commands.add_parser("plan", help="create a reviewable cleanup manifest")
+    plan_parser.add_argument(
+        "--output", help="manifest filename inside SOURCE_STORE_ROOT/.cleanup-plans"
     )
-    mode.add_argument(
-        "--apply",
-        action="store_true",
-        help="delete eligible files; without this flag the command only previews",
-    )
-    parser.add_argument(
-        "--grace-seconds",
-        type=int,
-        default=int(os.environ.get("SOURCE_STORE_ORPHAN_GRACE_SECONDS", "86400")),
-        help="minimum object/staging age before cleanup (default: 24 hours)",
-    )
+    apply_parser = commands.add_parser("apply", help="apply one reviewed manifest")
+    apply_parser.add_argument("manifest", help="reviewed manifest filename in .cleanup-plans")
     args = parser.parse_args()
+
     uri = os.environ.get("NEO4J_URI", "bolt://127.0.0.1:7687")
     username = os.environ.get("NEO4J_USERNAME", "neo4j")
     password = os.environ.get("NEO4J_PASSWORD", "")
     database = os.environ.get("NEO4J_DATABASE", "neo4j")
     if not is_local_bolt_uri(uri):
-        print("Source-store reconciliation only permits the local Neo4j endpoint.", file=sys.stderr)
+        print("Source-store cleanup only permits the local Neo4j endpoint.", file=sys.stderr)
         return 2
     if not password or not database:
         print("Set NEO4J_PASSWORD and NEO4J_DATABASE in prototype/.env.", file=sys.stderr)
@@ -56,25 +82,41 @@ def main() -> int:
             telemetry_disabled=True,
         ) as driver:
             driver.verify_connectivity()
-            repository = Neo4jIntakeRepository(driver, database=database)
-            result = SourceReconciler(
+            reconciler = SourceReconciler(
                 store,
-                repository,
-                grace_period_seconds=args.grace_seconds,
-            ).run(dry_run=not args.apply)
-        mode = "Dry run" if result.dry_run else "Cleanup"
-        print(
-            f"{mode} complete: checked {result.candidates_checked} old objects, "
-            f"kept {result.referenced_kept} referenced objects, found "
-            f"{result.orphan_candidates_pending} orphan candidates still within their "
-            f"observation grace period, found {result.orphaned_eligible} eligible orphans, "
-            f"removed {result.orphaned_deleted}; found "
-            f"{result.staging_files_eligible} aged staging files and removed "
-            f"{result.staging_files_deleted} abandoned staging files."
-        )
-        return 0
+                Neo4jIntakeRepository(driver, database=database),
+            )
+            if args.command == "plan":
+                result = reconciler.create_manifest()
+                path = _manifest_path(store, args.output)
+                _write_new_manifest(path, result.manifest.to_json())
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                print(
+                    f"Cleanup plan created: {path}\n"
+                    f"Plan ID: {result.manifest.plan_id}\n"
+                    f"SHA-256: {digest}\n"
+                    f"Checked {result.candidates_checked} source objects; kept "
+                    f"{result.referenced_kept} referenced objects. The manifest lists "
+                    f"{len(result.manifest.objects)} unreferenced objects and "
+                    f"{len(result.manifest.staging_files)} staging files for review. "
+                    "No source-store files were deleted."
+                )
+                return 0
+
+            manifest = _read_manifest(store, args.manifest)
+            result = reconciler.apply_manifest(manifest)
+            print(
+                f"Cleanup plan {result.plan_id} applied: deleted "
+                f"{result.objects_deleted} of {result.object_candidates} listed source objects; "
+                f"kept {result.referenced_objects_kept} that became referenced; skipped "
+                f"{result.changed_or_missing_objects_skipped} changed or missing objects; "
+                f"deleted {result.staging_files_deleted} of {result.staging_candidates} "
+                f"listed staging files; skipped "
+                f"{result.changed_or_missing_staging_skipped} changed or missing staging files."
+            )
+            return 0
     except Exception as error:
-        print(f"Source-store reconciliation failed ({type(error).__name__}).", file=sys.stderr)
+        print(f"Source-store cleanup failed ({type(error).__name__}): {error}", file=sys.stderr)
         return 1
 
 
