@@ -183,6 +183,121 @@ class RelationRegistrySnapshot(ContractModel):
         )
 
 
+class EventKindStatus(StrEnum):
+    ACTIVE = "active"
+    DEPRECATED = "deprecated"
+
+
+class EventKindDefinition(ContractModel):
+    """Reviewed event type; an extractor string alone cannot create one."""
+
+    event_kind_id: NonEmpty
+    canonical_name: Annotated[
+        str,
+        StringConstraints(
+            min_length=1,
+            pattern=r"^[A-Z][A-Z0-9_]*$",
+            strip_whitespace=True,
+        ),
+    ]
+    definition: NonEmpty
+    aliases: tuple[NonEmpty, ...] = ()
+    status: EventKindStatus = EventKindStatus.ACTIVE
+    decision_reference: NonEmpty
+
+
+class EventKindResolution(ContractModel):
+    requested_label: NonEmpty
+    registry_version: NonEmpty
+    state: ResolutionState
+    event_kind_id: NonEmpty | None = None
+    canonical_name: NonEmpty | None = None
+    reason: NonEmpty
+
+    @model_validator(mode="after")
+    def resolved_states_require_canonical_identity(self) -> EventKindResolution:
+        has_identity = self.event_kind_id is not None and self.canonical_name is not None
+        if (
+            self.state in {ResolutionState.RESOLVED, ResolutionState.DEPRECATED}
+            and not has_identity
+        ):
+            raise ValueError("resolved/deprecated event kinds require canonical identity")
+        if self.state == ResolutionState.PENDING and has_identity:
+            raise ValueError("pending event kinds cannot claim canonical identity")
+        return self
+
+
+class EventKindRegistrySnapshot(ContractModel):
+    """Immutable, separately versioned vocabulary for event instance types."""
+
+    registry_version: NonEmpty
+    event_kinds: tuple[EventKindDefinition, ...]
+
+    @model_validator(mode="after")
+    def entries_are_unambiguous(self) -> EventKindRegistrySnapshot:
+        ids: set[str] = set()
+        labels: dict[str, str] = {}
+        for item in self.event_kinds:
+            if item.event_kind_id in ids:
+                raise ValueError(f"duplicate event kind ID {item.event_kind_id!r}")
+            ids.add(item.event_kind_id)
+            for label in (item.canonical_name, *item.aliases):
+                key = _normalize(label)
+                previous = labels.get(key)
+                if previous is not None and previous != item.event_kind_id:
+                    raise ValueError(f"event kind label {label!r} maps to multiple entries")
+                labels[key] = item.event_kind_id
+        return self
+
+    def resolve_extraction_candidate(
+        self, label: str, *, extraction_registry_version: str
+    ) -> EventKindResolution:
+        if extraction_registry_version != self.registry_version:
+            return EventKindResolution(
+                requested_label=label,
+                registry_version=self.registry_version,
+                state=ResolutionState.PENDING,
+                reason="stale_event_kind_registry_requires_revalidation",
+            )
+        key = _normalize(label)
+        item = next(
+            (
+                entry
+                for entry in self.event_kinds
+                if key
+                in {
+                    _normalize(entry.canonical_name),
+                    *(_normalize(alias) for alias in entry.aliases),
+                }
+            ),
+            None,
+        )
+        if item is None:
+            return EventKindResolution(
+                requested_label=label,
+                registry_version=self.registry_version,
+                state=ResolutionState.PENDING,
+                reason="unknown_event_kind_requires_review",
+            )
+        if item.status == EventKindStatus.DEPRECATED:
+            return EventKindResolution(
+                requested_label=label,
+                registry_version=self.registry_version,
+                state=ResolutionState.DEPRECATED,
+                event_kind_id=item.event_kind_id,
+                canonical_name=item.canonical_name,
+                reason="deprecated_event_kind_not_allowed_for_new_projection",
+            )
+        return EventKindResolution(
+            requested_label=label,
+            registry_version=self.registry_version,
+            state=ResolutionState.RESOLVED,
+            event_kind_id=item.event_kind_id,
+            canonical_name=item.canonical_name,
+            reason="canonical_or_approved_alias",
+        )
+
+
 class RelationResolution(ContractModel):
     requested_label: NonEmpty
     registry_version: NonEmpty
@@ -271,6 +386,37 @@ DEFAULT_RELATION_REGISTRY = RelationRegistrySnapshot(
             decision_reference=(
                 "06_main_architecture.md; 22_extraction_schema_interface_proposal.md"
             ),
+        ),
+    ),
+)
+
+
+DEFAULT_EVENT_KIND_REGISTRY = EventKindRegistrySnapshot(
+    registry_version="1.0.0",
+    event_kinds=(
+        EventKindDefinition(
+            event_kind_id="event:money_transfer",
+            canonical_name="MONEY_TRANSFER",
+            definition="A transfer of money between participants.",
+            decision_reference="15_event_memory_record_proposal.md",
+        ),
+        EventKindDefinition(
+            event_kind_id="event:meeting",
+            canonical_name="MEETING",
+            definition="A meeting involving one or more participants.",
+            decision_reference="15_event_memory_record_proposal.md",
+        ),
+        EventKindDefinition(
+            event_kind_id="event:migration",
+            canonical_name="MIGRATION",
+            definition="A migration or move involving an entity or system.",
+            decision_reference="15_event_memory_record_proposal.md",
+        ),
+        EventKindDefinition(
+            event_kind_id="event:decision",
+            canonical_name="DECISION",
+            definition="A decision event or recorded decision occurrence.",
+            decision_reference="15_event_memory_record_proposal.md",
         ),
     ),
 )
