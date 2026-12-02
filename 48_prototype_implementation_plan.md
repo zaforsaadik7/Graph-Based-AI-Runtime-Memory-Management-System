@@ -1,6 +1,6 @@
 # Prototype Implementation Plan
 
-**Status:** Proposal for user review; no prototype code has been written.
+**Status:** Full-scope implementation selected by the user on 2026-12-02; module plan active. M1 is underway; no application behavior has been implemented yet.
 **Plan date:** 2026-12-02 (Asia/Dhaka)
 **Governing architecture:** [`06_main_architecture.md`](06_main_architecture.md)
 **Detailed handoff:** [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md)
@@ -66,7 +66,7 @@ The modules below form the full approved implementation path. Several are too la
 | Module | Build | Main checks before completion |
 |---|---|---|
 | **M0 — Repository baseline (complete)** | GitHub repository connection, initial architecture/docs/corpus commit, ignore rules, current diagram export, and clean `main` tracking. | Confirm `main` tracks `origin/main`; confirm excluded paths are ignored; inspect pushed commit and working tree. Completed as commits `c320f5e` and `0dc8a8e`. |
-| **M1 — Runtime and local setup** | Agree language/framework and pin compatible versions; check the approved Neo4j Community ZIP + supported JDK; add dependency lock, local-only configuration template, safe start/stop instructions, and `.env.example`; keep secrets/database paths ignored. | Fresh environment can install dependencies; app reports configuration errors without leaking values; Neo4j can start/stop and the selected driver can connect; no network exposure beyond the approved local setup; version manifest is reproducible. |
+| **M1 — Runtime and local setup (in progress)** | Use the reviewed module contract in [`docs/implementation/modules/M1-runtime-setup.md`](docs/implementation/modules/M1-runtime-setup.md) to pin compatible versions; check the approved Neo4j Community ZIP + supported JDK; add dependency lock, local-only configuration template, safe start/stop instructions, and `.env.example`; keep secrets/database paths ignored. | Fresh environment can install dependencies; app reports configuration errors without leaking values; Neo4j can start/stop and the selected driver can connect; no network exposure beyond the approved local setup; version manifest is reproducible. |
 | **M2 — Core contracts and caller context** | Define typed Python/domain interfaces for `CallerContext`, `SourceItem`, `ProcessingRun`, `MemoryRecord`, `EvidenceRef`, graph-directory entries, policy/validation results, and operation status. Carry trusted scope through every operation from the start. | Schema round trips; missing/invalid scope fails closed; unknown media types are preserved; prohibited scope widening rejected; API-facing and storage-facing types agree with approved docs. |
 | **M3 — Versioned schemas and relation registry** | Encode approved Fact/Claim, Event, Preference, GoalOrPlan, and GenericRecord structures; separate record-schema versions from relation-registry versions and database-migration versions. Add named-role semantic frames and the approved Fact/Claim distinctions. | Fixtures cover negation, holder attribution, uncertainty, conditional/hypothetical mode, nested claims, extra-detail vs truth-scope qualifiers, time, and unknown values; invalid or unapproved predicates are rejected/pended; historical schema versions remain readable. |
 | **M4 — Neo4j layout, IDs, constraints, and migrations** | Implement stable app IDs, labels, graph/scope fields, authoritative record nodes, source/processing nodes, entity nodes, meaningful semantic projections, evidence/history links, directory cards, indexes and migration ledger. Keep extensible payload as canonical versioned JSON text. | Clean database migration; uniqueness and required-property checks; no reliance on Neo4j internal IDs; query parameters used; round-trip each record type; projection points to authoritative record/source; migration from an older schema preserves old interpretation. |
@@ -90,13 +90,13 @@ The modules below form the full approved implementation path. Several are too la
 
 ## 5. Three-day schedule and scope conflict
 
-The approved architecture includes 22 implementation modules plus the already completed repository baseline. It includes broad parser comparison, source-preserving transactional ingestion, guarded multi-scope API, race-safe writes/deletion/restore, TERRA compatibility, gated maintenance modules, and a research evaluation across approved benchmarks. **Completing and thoroughly checking all of that in three days is not a credible commitment.** This is an engineering feasibility judgment from the listed scope, not a measured project estimate.
+The approved architecture includes 22 implementation modules plus the already completed repository baseline. It includes broad parser comparison, source-preserving transactional ingestion, guarded multi-scope API, race-safe writes/deletion/restore, TERRA compatibility, gated maintenance modules, and a research evaluation across approved benchmarks. **The user selected Option A: keep the full approved scope and allow the time required to implement and check it.** The three-day coursework slice is not the selected path. Completing and thoroughly checking all of the approved work in three days is not a credible commitment; this is an engineering feasibility judgment from the listed scope, not a measured project estimate.
 
 The no-quality-reduction rule means there are only two honest ways to proceed:
 
-### Option A — keep the full approved scope
+### Option A — keep the full approved scope (selected)
 
-Implement and check modules M1–M21 in order, with realistic time beyond the three-day window. This supports the full approved architecture, gated features, robust recovery/security checks, and the full P-15 study. No exact duration is promised before the environment/provider choices and test runtime are known.
+Implement and check modules M1–M21 in order, with realistic time beyond the three-day window. This supports the full approved architecture, gated features, robust recovery/security checks, and the full P-15 study. No exact duration is promised before the environment/provider choices and test runtime are known. **Selected by the user on 2026-12-02.**
 
 ### Option B — three-day coursework vertical slice
 
@@ -137,12 +137,11 @@ After the user reviews and approves this plan and selects Option A or B, start w
 
 These choices were left open by the approved architecture and must not be silently filled in:
 
-1. Full implementation timeline vs the explicit three-day coursework slice.
-2. Application language/framework and exact compatible versions.
-3. Identity provider and whether local development uses a clearly isolated test identity adapter before remote OAuth is configured.
-4. LLM/extraction provider, parser candidates to compare per family, embedding provider/model, and TERRA model/provider.
-5. Optional MCP support in the coursework slice or after the REST core.
-6. Access to evaluation benchmarks and permission/label review for conditional datasets.
+1. Exact application/framework/dependency versions and compatible runtime pinning.
+2. Identity provider and whether local development uses a clearly isolated test identity adapter before remote OAuth is configured.
+3. LLM/extraction provider, parser candidates to compare per family, embedding provider/model, and TERRA model/provider.
+4. Optional MCP adapter implementation timing relative to the REST core.
+5. Access to evaluation benchmarks and permission/label review for conditional datasets.
 
 Any recommendation for these choices will include the simplest compatible option, alternatives, impact on research claims, and verification plan. Choices that would alter approved architecture or create a new research contribution return to the user before coding.
 
