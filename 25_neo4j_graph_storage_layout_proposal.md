@@ -15,7 +15,8 @@ Use stable node labels for the durable record families, meaningful relationship 
 
 - `MemoryGraph`: `graph_id`, `scope_id`, topic/work-area key, lifecycle, directory version.
 - `GraphDirectoryEntry`: graph ID and scope, topic label/summary, key entity IDs/names/aliases, topic/relation labels, time coverage, lifecycle, update/version marker. This is the required first retrieval lookup.
-- `SourceItem`: stable `source_id`, scope, declared media type, provenance, received time, digest, processing state, inline small text or durable `payload_ref`, parent/revision reference.
+- `SourceItem`: stable `source_id`, scope, declared media type, provenance, received time, digest, inline small text or durable `payload_ref`, parent/revision reference. Intake and processing status live on operational records, not on the source payload envelope.
+- `IntakeReceipt`: operational request record with stable `intake_id`, scope, caller-bound request fingerprint, source ID, reserved processing-run ID, durable intake status, received time, and status-update time. It is not a semantic memory node and remains distinct from parser/extractor attempts.
 - `ProcessingRun`: `run_id`, source ID, parser/extractor/model and version, prompt/config/schema version, start/end time, status, warnings, output IDs.
 - `MemoryRecord`: `memory_id`, scope, graph ID, `record_type`, `schema_version`, interpretation kind, recorded time, valid-time fields, validation/lifecycle state, evidence/source references, canonical JSON payload.
 - `Entity`: stable application entity ID, scope, canonical name, aliases, entity type, resolution state. Whether an entity node may be shared across logical graphs remains governed by P-06; the storage adapter must enforce graph/scope filters independently of node sharing.
