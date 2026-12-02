@@ -15,7 +15,7 @@
 
 We are planning a **domain-general, conversation-driven graph memory service for one or more LLMs**. It preserves incoming source material, creates typed memory records when supported, projects meaningful relationships into logical graphs, routes each query through a searchable graph directory, retrieves bounded source-backed evidence, and hands that evidence to TERRA for answer generation and LLM grading.
 
-The system is meant to investigate whether this design improves long-term conversational memory retrieval, evidence quality, context use, and total cost under controlled evaluation. The architecture is **not yet implemented or experimentally validated**. No performance advantage, novelty claim, or Q1 publication outcome is guaranteed.
+The system is meant to investigate whether this design improves long-term conversational memory retrieval, evidence quality, context use, and total cost under controlled evaluation. The end-to-end architecture is **not yet implemented or experimentally validated**; M1–M4 are implementation foundations and M5 is next. No performance advantage, novelty claim, or Q1 publication outcome is guaranteed.
 
 Runtime memory is created from conversations and other permitted inputs. A judicial corpus is **not** a runtime dependency. Public datasets are evaluation workloads only. The current prototype is not a full action-taking-agent memory system; the required agent extension is scheduled after the prototype experiments.
 
@@ -134,6 +134,7 @@ A `Fact` is a **source-backed claim about a proposition**, not a system guarante
 - **Recorded time:** when the system learned/stored the record. It is not the same as source creation time or valid time.
 - **`UPDATES`:** later supported information changes the selected current state; preserve the old version for “what was true before?” questions.
 - **`EXTENDS`:** adds compatible detail while both records remain valid; it does not imply replacement.
+- **Stored direction for both links:** prior record → newer record. Append versions at the end of the chronological chain; follow the chain backward for historical retrieval. The M4 mapping validates that both endpoints share the same graph and scope.
 - **`DERIVES`:** query-time inference only, clearly labeled with supporting record IDs/evidence; do not persist as direct source fact by default.
 - Event order alone does not prove causality. Unknown/uncertain dates remain unknown rather than guessed.
 - Lifecycle state (`ACTIVE`, `ARCHIVED`, `DELETE_PENDING`, `DELETED`) is independent of temporal/version status. Historical records may be retrievable if authorized, relevant, and not deleted.
