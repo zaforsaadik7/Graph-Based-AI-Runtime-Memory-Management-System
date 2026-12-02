@@ -5,7 +5,7 @@ This repository is the canonical, version-controlled project record for the curr
 ## Current status
 
 - The design and six-phase cross-plan audit are complete.
-- Prototype implementation is underway: M1–M5 are complete. M5 durable source intake passed its final audit, 151-test suite including both Neo4j integration tests, and guarded migration checks. M6 input-family parser routing is next; see the active plan and [M5 report](docs/implementation/modules/M5-durable-source-intake.md).
+- Prototype implementation is underway: M1–M5 are complete. M5 durable source intake, including cross-store orphan reconciliation and stale-staging cleanup, passed its final 158-test suite with both Neo4j integration tests and guarded migration checks. M6 input-family parser routing is next; see the active plan and [M5 report](docs/implementation/modules/M5-durable-source-intake.md).
 - The current design is conversation-driven and domain-general. No judicial dataset is required at runtime.
 - The old pilot experiments did not test graph traversal and are not evidence that this architecture works.
 - CrackGraph belongs to a dropped earlier design and is excluded from the current project.
