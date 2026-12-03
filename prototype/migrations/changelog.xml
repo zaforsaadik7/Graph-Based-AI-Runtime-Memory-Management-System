@@ -38,4 +38,8 @@
   <changeSet id="m5-002-source-reference-index" author="graph-memory-team">
     <neo4j:cypher>CREATE INDEX source_payload_ref IF NOT EXISTS FOR (n:SourceItem) ON (n.payload_ref)</neo4j:cypher>
   </changeSet>
+
+  <changeSet id="m5-003-payload-lifecycle-guard" author="graph-memory-team">
+    <neo4j:cypher>CREATE CONSTRAINT payload_lifecycle_guard_ref_unique IF NOT EXISTS FOR (n:PayloadLifecycleGuard) REQUIRE n.payload_ref IS UNIQUE</neo4j:cypher>
+  </changeSet>
 </databaseChangeLog>

@@ -11,6 +11,7 @@ REPOSITORY_ROOT = Path(__file__).parents[3]
 cli = run_path(str(Path(__file__).parents[2] / "scripts" / "reconcile-source-store.py"))
 manifest_path = cli["_manifest_path"]
 write_new_manifest = cli["_write_new_manifest"]
+is_permitted_database_uri = cli["_is_permitted_database_uri"]
 
 
 def make_store(tmp_path):
@@ -42,3 +43,19 @@ def test_manifest_writer_never_overwrites_an_existing_review_plan(tmp_path):
         write_new_manifest(path, '{"reviewed": true}\n')
 
     assert path.read_text(encoding="utf-8") == '{"reviewed": false}\n'
+
+
+@pytest.mark.parametrize(
+    ("uri", "expected"),
+    [
+        ("bolt://127.0.0.1:7687", True),
+        ("bolt+s://graph.example.org:7687", True),
+        ("neo4j+s://graph.example.org", True),
+        ("bolt://graph.example.org:7687", False),
+        ("bolt+ssc://graph.example.org:7687", False),
+        ("bolt+s://user:password@graph.example.org:7687", False),
+        ("not-a-database-uri", False),
+    ],
+)
+def test_cleanup_cli_allows_only_local_or_verified_tls_database_uris(uri, expected):
+    assert is_permitted_database_uri(uri) is expected

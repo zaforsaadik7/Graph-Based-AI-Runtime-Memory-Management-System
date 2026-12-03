@@ -132,12 +132,13 @@ def test_accept_creates_durable_receipt_and_immutable_source_before_processing(t
     assert intake.repository.sources[source.source_id] == source
     assert intake_receipt_from_properties(intake_receipt_properties(receipt)) == receipt
 
-    processing = receipt.transition(IntakeState.PROCESSING, at=NOW + timedelta(seconds=1))
-    retryable = processing.transition(IntakeState.RETRYABLE, at=NOW + timedelta(seconds=2))
-    complete = retryable.transition(IntakeState.PROCESSING, at=NOW + timedelta(seconds=3))
-    complete = complete.transition(IntakeState.COMPLETE, at=NOW + timedelta(seconds=4))
+    start = receipt.status_updated_at
+    processing = receipt.transition(IntakeState.PROCESSING, at=start + timedelta(seconds=1))
+    retryable = processing.transition(IntakeState.RETRYABLE, at=start + timedelta(seconds=2))
+    complete = retryable.transition(IntakeState.PROCESSING, at=start + timedelta(seconds=3))
+    complete = complete.transition(IntakeState.COMPLETE, at=start + timedelta(seconds=4))
     with pytest.raises(ValueError, match="invalid intake state transition"):
-        complete.transition(IntakeState.PROCESSING, at=NOW + timedelta(seconds=5))
+        complete.transition(IntakeState.PROCESSING, at=start + timedelta(seconds=5))
     with pytest.raises(ValueError, match="cannot move backward"):
         receipt.transition(
             IntakeState.PROCESSING,

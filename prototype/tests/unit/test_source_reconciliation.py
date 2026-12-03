@@ -335,3 +335,44 @@ def test_failed_database_registration_can_be_planned_and_reviewed(tmp_path):
     result = reconciler.apply_manifest(manifest)
     assert result.objects_deleted == 1
     assert not list(store.iter_objects())
+
+
+@pytest.mark.parametrize("crash_point", ["after_stage", "after_publish"])
+def test_abrupt_process_exit_leaves_only_reviewable_recovery_candidates(tmp_path, crash_point):
+    store = make_store(tmp_path)
+    prototype_root = REPOSITORY_ROOT / "prototype"
+    payload = b"abrupt process recovery"
+    child_code = (
+        "import os, sys; from io import BytesIO; "
+        "from memory_service.core.source_store import ContentAddressedFileStore; "
+        "store = ContentAddressedFileStore(sys.argv[1], repository_root=sys.argv[2]); "
+        "staged = store.stage('scope:crash', BytesIO(b'abrupt process recovery')); "
+        "exec(\"if sys.argv[3] == 'after_publish':\\n store.publish(staged)\"); "
+        "print('crash-point-reached', flush=True); os._exit(73)"
+    )
+    child_environment = os.environ.copy()
+    child_environment["PYTHONPATH"] = str(prototype_root / "src")
+    process = subprocess.run(
+        [sys.executable, "-c", child_code, str(store.root), str(REPOSITORY_ROOT), crash_point],
+        capture_output=True,
+        text=True,
+        env=child_environment,
+        timeout=20,
+    )
+
+    assert process.returncode == 73
+    assert process.stdout.strip() == "crash-point-reached"
+    reconciler = SourceReconciler(store, MemoryIntakeRepository())
+    manifest = reconciler.create_manifest().manifest
+    applied = reconciler.apply_manifest(manifest)
+    if crash_point == "after_stage":
+        assert len(manifest.staging_files) == 1
+        assert not manifest.objects
+        assert applied.staging_files_deleted == 1
+    else:
+        expected_ref = store.payload_ref("scope:crash", hashlib.sha256(payload).hexdigest())
+        assert len(manifest.objects) == 1
+        assert manifest.objects[0].payload_ref == expected_ref
+        assert applied.objects_deleted == 1
+    assert not list(store.iter_staging_candidates())
+    assert not list(store.iter_objects())

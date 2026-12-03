@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import uuid
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from memory_service.core.source_intake import IntakeRepository
+from memory_service.core.source_intake import IntakeRepository, payload_lifecycle_lock
 from memory_service.core.source_store import (
     SourceObjectCandidate,
     SourceStore,
@@ -18,7 +17,7 @@ from memory_service.core.source_store import (
 
 MAX_CLEANUP_CANDIDATES = 50_000
 MAX_MANIFEST_BYTES = 16 * 1024 * 1024
-PAYLOAD_REF_PATTERN = re.compile(r"filecas://[0-9a-f]{64}/[0-9a-f]{64}")
+PAYLOAD_REF_PATTERN = re.compile(r"(?:filecas|s3cas)://[0-9a-f]{64}/[0-9a-f]{64}")
 STAGING_NAME_PATTERN = re.compile(r"source-[0-9a-f]{32}\.part")
 
 
@@ -98,13 +97,34 @@ def _parse_candidate(candidate_type: type, item: Any, label: str):
             raise ValueError(f"cleanup manifest {label} identity is invalid")
         identity[key] = value
     if candidate_type is SourceObjectCandidate:
-        if set(item) != expected | {"payload_ref"}:
+        allowed_fields = expected | {"payload_ref", "etag", "version_id"}
+        if (
+            not expected.issubset(item)
+            or not {"payload_ref"}.issubset(item)
+            or set(item) - allowed_fields
+        ):
             raise ValueError("cleanup manifest object candidate has unknown fields")
         payload_ref = item["payload_ref"]
         if not isinstance(payload_ref, str) or not PAYLOAD_REF_PATTERN.fullmatch(payload_ref):
             raise ValueError("cleanup manifest payload reference is invalid")
-        return SourceObjectCandidate(payload_ref=payload_ref, **identity)
-    if set(item) != expected | {"name", "content_sha256"}:
+        etag = item.get("etag")
+        if etag is not None and (not isinstance(etag, str) or len(etag) > 256):
+            raise ValueError("cleanup manifest object ETag is invalid")
+        version_id = item.get("version_id")
+        if version_id is not None and (
+            not isinstance(version_id, str) or not version_id or len(version_id) > 1024
+        ):
+            raise ValueError("cleanup manifest object version ID is invalid")
+        return SourceObjectCandidate(
+            payload_ref=payload_ref,
+            etag=etag,
+            version_id=version_id,
+            **identity,
+        )
+    if set(item) not in (
+        expected | {"name", "content_sha256"},
+        expected | {"name", "content_sha256", "staging_store_id"},
+    ):
         raise ValueError("cleanup manifest staging candidate has unknown fields")
     name = item["name"]
     if not isinstance(name, str) or not STAGING_NAME_PATTERN.fullmatch(name):
@@ -112,7 +132,17 @@ def _parse_candidate(candidate_type: type, item: Any, label: str):
     content_sha256 = item.get("content_sha256")
     if not isinstance(content_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", content_sha256):
         raise ValueError("cleanup manifest staging digest is invalid")
-    return StagingFileCandidate(name=name, content_sha256=content_sha256, **identity)
+    staging_store_id = item.get("staging_store_id", "")
+    if not isinstance(staging_store_id, str) or (
+        staging_store_id and not re.fullmatch(r"[0-9a-f]{64}", staging_store_id)
+    ):
+        raise ValueError("cleanup manifest staging-store identity is invalid")
+    return StagingFileCandidate(
+        name=name,
+        content_sha256=content_sha256,
+        staging_store_id=staging_store_id,
+        **identity,
+    )
 
 
 @dataclass(frozen=True)
@@ -144,11 +174,7 @@ class SourceReconciler:
     def __init__(self, source_store: SourceStore, repository: IntakeRepository) -> None:
         self.source_store = source_store
         self.repository = repository
-        root = str(source_store.root)
-        if getattr(source_store, "case_insensitive_paths", False):
-            root = root.casefold()
-        root_identity = root.encode("utf-8")
-        self.store_id = hashlib.sha256(root_identity).hexdigest()
+        self.store_id = source_store.store_id
 
     def create_manifest(self) -> CleanupPlanResult:
         """List unreferenced object and abandoned staging identities; never delete."""
@@ -157,12 +183,14 @@ class SourceReconciler:
         checked = 0
         referenced = 0
         for candidate in self.source_store.iter_objects():
-            with self.source_store.object_lock(candidate.payload_ref):
+            with payload_lifecycle_lock(
+                self.source_store, self.repository, candidate.payload_ref
+            ) as locked_repository:
                 current = self.source_store.inspect_object(candidate.payload_ref)
                 if current is None:
                     continue
                 checked += 1
-                if self.repository.has_payload_reference(candidate.payload_ref):
+                if locked_repository.has_payload_reference(candidate.payload_ref):
                     referenced += 1
                 else:
                     objects.append(current)
@@ -190,15 +218,17 @@ class SourceReconciler:
         referenced = 0
         changed_or_missing = 0
         for candidate in manifest.objects:
-            with self.source_store.object_lock(candidate.payload_ref):
+            with payload_lifecycle_lock(
+                self.source_store, self.repository, candidate.payload_ref
+            ) as locked_repository:
                 current = self.source_store.inspect_object(candidate.payload_ref)
                 if current != candidate:
                     changed_or_missing += 1
                     continue
-                if self.repository.has_payload_reference(candidate.payload_ref):
+                if locked_repository.has_payload_reference(candidate.payload_ref):
                     referenced += 1
                     continue
-                if self.source_store.delete_object(candidate.payload_ref):
+                if self.source_store.delete_object(candidate.payload_ref, expected=candidate):
                     deleted += 1
                 else:
                     changed_or_missing += 1

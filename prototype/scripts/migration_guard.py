@@ -21,6 +21,7 @@ EXPECTED_CONSTRAINTS = {
     "registry_change_id_unique",
     "typed_value_id_unique",
     "intake_receipt_id_unique",
+    "payload_lifecycle_guard_ref_unique",
 }
 EXPECTED_INDEXES = {
     "memory_graph_scope_lifecycle",
@@ -41,6 +42,7 @@ EXPECTED_CHANGESETS = [
     "m4-003-typed-values-and-graph-local-entities",
     "m5-001-durable-intake-receipts",
     "m5-002-source-reference-index",
+    "m5-003-payload-lifecycle-guard",
 ]
 APPLICATION_LABELS = [
     "MemoryGraph",
@@ -53,6 +55,7 @@ APPLICATION_LABELS = [
     "RegistryChange",
     "TypedValue",
     "IntakeReceipt",
+    "PayloadLifecycleGuard",
 ]
 
 

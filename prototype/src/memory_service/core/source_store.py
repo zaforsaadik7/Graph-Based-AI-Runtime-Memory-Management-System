@@ -7,13 +7,16 @@ import os
 import re
 import secrets
 import sys
+import tempfile
 import time
 from collections.abc import Iterator
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO, Protocol
 
 CHUNK_SIZE = 1024 * 1024
+S3_SINGLE_PUT_LIMIT = 5 * 1024 * 1024 * 1024
 LOCK_SHARDS = 257
 STAGING_LOCK_SHARDS = 4093
 
@@ -64,6 +67,8 @@ class SourceObjectCandidate(FileIdentity):
     """A content-addressed source object found during cleanup planning."""
 
     payload_ref: str
+    etag: str | None = None
+    version_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -72,6 +77,7 @@ class StagingFileCandidate(FileIdentity):
 
     name: str
     content_sha256: str
+    staging_store_id: str
 
 
 class SourceStore(Protocol):
@@ -84,17 +90,24 @@ class SourceStore(Protocol):
 
     def publish(self, staged: StagedSource) -> StoredSource: ...
 
+    def discard(self, staged: StagedSource) -> None: ...
+
     def verify(self, scope_id: str, digest: str) -> int: ...
 
     def open(self, scope_id: str, digest: str) -> BinaryIO: ...
 
     def object_lock(self, payload_ref: str) -> object: ...
 
+    @property
+    def store_id(self) -> str: ...
+
     def iter_objects(self) -> Iterator[SourceObjectCandidate]: ...
 
     def inspect_object(self, payload_ref: str) -> SourceObjectCandidate | None: ...
 
-    def delete_object(self, payload_ref: str) -> bool: ...
+    def delete_object(
+        self, payload_ref: str, *, expected: SourceObjectCandidate | None = None
+    ) -> bool: ...
 
     def iter_staging_candidates(self) -> Iterator[StagingFileCandidate]: ...
 
@@ -124,6 +137,8 @@ class ContentAddressedFileStore:
             raise ValueError("source store root must be outside the repository")
         self.max_source_bytes = max_source_bytes
         self.case_insensitive_paths = os.name == "nt"
+        store_root = str(self.root).casefold() if self.case_insensitive_paths else str(self.root)
+        self.store_id = hashlib.sha256(store_root.encode("utf-8")).hexdigest()
         self.staging_root = self.root / ".staging"
         self.lock_root = self.root / ".locks"
         self.cleanup_plan_root = self.root / ".cleanup-plans"
@@ -325,7 +340,9 @@ class ContentAddressedFileStore:
             file_id=stat.st_ino,
         )
 
-    def delete_object(self, payload_ref: str) -> bool:
+    def delete_object(
+        self, payload_ref: str, *, expected: SourceObjectCandidate | None = None
+    ) -> bool:
         namespace, digest = _parse_payload_ref(payload_ref)
         path = (self.root / namespace / digest[:2] / digest).resolve()
         if self.root not in path.parents:
@@ -333,6 +350,9 @@ class ContentAddressedFileStore:
         if path.is_symlink():
             raise SourceIntegrityError("source object cannot be a symbolic link")
         try:
+            current = self.inspect_object(payload_ref)
+            if current is None or (expected is not None and current != expected):
+                return False
             path.unlink()
             return True
         except FileNotFoundError:
@@ -356,6 +376,7 @@ class ContentAddressedFileStore:
                             device_id=stat.st_dev,
                             file_id=stat.st_ino,
                             content_sha256=self._hash_file(path),
+                            staging_store_id=self.store_id,
                         )
                 except FileNotFoundError:
                     continue
@@ -363,6 +384,8 @@ class ContentAddressedFileStore:
     def delete_staging_candidate(self, candidate: StagingFileCandidate) -> bool:
         if not re.fullmatch(r"source-[0-9a-f]{32}\.part", candidate.name):
             raise ValueError("invalid staging candidate name")
+        if candidate.staging_store_id != self.store_id:
+            return False
         path = self.staging_root / candidate.name
         if path.is_symlink():
             return False
@@ -476,6 +499,282 @@ def _parse_payload_ref(payload_ref: str) -> tuple[str, str]:
     if match is None:
         raise ValueError("source payload reference is invalid")
     return match.group(1), match.group(2)
+
+
+class S3ContentAddressedSourceStore:
+    """Shared AWS S3 adapter with local worker staging and conditional writes."""
+
+    def __init__(
+        self,
+        *,
+        bucket: str,
+        staging_root: str | Path,
+        repository_root: str | Path,
+        client,
+        key_prefix: str = "graph-memory/sources",
+        max_source_bytes: int = 100 * 1024 * 1024,
+    ) -> None:
+        if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", bucket):
+            raise ValueError("S3 bucket name is invalid")
+        if max_source_bytes <= 0 or max_source_bytes > S3_SINGLE_PUT_LIMIT:
+            raise ValueError("S3 source limit must be positive and at most 5 GiB")
+        normalized_prefix = key_prefix.strip("/")
+        if not normalized_prefix or any(
+            part in {".", ".."} for part in normalized_prefix.split("/")
+        ):
+            raise ValueError("S3 key prefix is invalid")
+        self.bucket = bucket
+        self.key_prefix = normalized_prefix
+        self.client = client
+        self._ensure_versioning_enabled()
+        self._staging = ContentAddressedFileStore(
+            staging_root,
+            repository_root=repository_root,
+            max_source_bytes=max_source_bytes,
+        )
+        self.root = self._staging.root
+        self.cleanup_plan_root = self._staging.cleanup_plan_root
+        self.staging_root = self._staging.staging_root
+        self.case_insensitive_paths = self._staging.case_insensitive_paths
+        self.max_source_bytes = max_source_bytes
+        client_meta = getattr(client, "meta", None)
+        endpoint = getattr(client_meta, "endpoint_url", None) or "https://s3.amazonaws.com"
+        store_binding = f"{endpoint}|s3://{bucket}/{normalized_prefix}/"
+        self.store_id = hashlib.sha256(store_binding.encode("utf-8")).hexdigest()
+
+    @classmethod
+    def from_environment(cls, *, repository_root: str | Path) -> S3ContentAddressedSourceStore:
+        import boto3
+        from botocore.config import Config
+
+        bucket = os.environ.get("SOURCE_STORE_BUCKET", "").strip()
+        staging_root = os.environ.get("SOURCE_STORE_STAGING_ROOT", "").strip()
+        if not bucket or not staging_root:
+            raise ValueError(
+                "S3 storage requires SOURCE_STORE_BUCKET and SOURCE_STORE_STAGING_ROOT"
+            )
+        client = boto3.client(
+            "s3",
+            region_name=os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION"),
+            endpoint_url=os.environ.get("SOURCE_STORE_S3_ENDPOINT_URL") or None,
+            config=Config(
+                connect_timeout=5,
+                read_timeout=60,
+                retries={"mode": "standard", "max_attempts": 3},
+            ),
+        )
+        return cls(
+            bucket=bucket,
+            staging_root=staging_root,
+            repository_root=repository_root,
+            client=client,
+            key_prefix=os.environ.get("SOURCE_STORE_S3_PREFIX", "graph-memory/sources"),
+            max_source_bytes=int(os.environ.get("SOURCE_STORE_MAX_BYTES", str(100 * 1024 * 1024))),
+        )
+
+    def stage(self, scope_id: str, stream: BinaryIO) -> StagedSource:
+        return self._staging.stage(scope_id, stream)
+
+    def discard(self, staged: StagedSource) -> None:
+        self._staging.discard(staged)
+
+    def payload_ref(self, scope_id: str, digest: str) -> str:
+        if not scope_id.strip() or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError("scope and SHA-256 digest are invalid")
+        namespace = hashlib.sha256(scope_id.encode("utf-8")).hexdigest()
+        return f"s3cas://{namespace}/{digest}"
+
+    def _parse_ref(self, payload_ref: str) -> tuple[str, str]:
+        match = re.fullmatch(r"s3cas://([0-9a-f]{64})/([0-9a-f]{64})", payload_ref)
+        if match is None:
+            raise ValueError("S3 payload reference is invalid")
+        return match.group(1), match.group(2)
+
+    def _key(self, payload_ref: str) -> str:
+        namespace, digest = self._parse_ref(payload_ref)
+        return f"{self.key_prefix}/{namespace}/{digest[:2]}/{digest}"
+
+    def _ensure_versioning_enabled(self) -> None:
+        response = self.client.get_bucket_versioning(Bucket=self.bucket)
+        if response.get("Status") != "Enabled":
+            raise ValueError("shared S3 storage requires bucket versioning to be Enabled")
+
+    def publish(self, staged: StagedSource) -> StoredSource:
+        try:
+            self._ensure_versioning_enabled()
+            payload_ref = self.payload_ref(staged.scope_id, staged.digest)
+            key = self._key(payload_ref)
+            for attempt in range(3):
+                try:
+                    with staged.staging_path.open("rb") as body:
+                        self.client.put_object(
+                            Bucket=self.bucket,
+                            Key=key,
+                            Body=body,
+                            IfNoneMatch="*",
+                            Metadata={
+                                "sha256": staged.digest,
+                                "size-bytes": str(staged.size_bytes),
+                            },
+                        )
+                    break
+                except Exception as error:
+                    code = _s3_error_code(error)
+                    if code in {"PreconditionFailed", "412"}:
+                        self.verify(staged.scope_id, staged.digest)
+                        break
+                    if code not in {"ConditionalRequestConflict", "409"} or attempt == 2:
+                        raise
+            self.verify(staged.scope_id, staged.digest)
+            return StoredSource(
+                payload_ref=payload_ref, digest=staged.digest, size_bytes=staged.size_bytes
+            )
+        finally:
+            self.discard(staged)
+
+    def verify(self, scope_id: str, digest: str) -> int:
+        payload_ref = self.payload_ref(scope_id, digest)
+        response = self.client.get_object(Bucket=self.bucket, Key=self._key(payload_ref))
+        actual = hashlib.sha256()
+        size = 0
+        body = response["Body"]
+        try:
+            while chunk := body.read(CHUNK_SIZE):
+                actual.update(chunk)
+                size += len(chunk)
+        finally:
+            body.close()
+        metadata = response.get("Metadata", {})
+        if not response.get("VersionId") or response["VersionId"] == "null":
+            raise SourceIntegrityError("S3 object is not protected by an immutable version ID")
+        if actual.hexdigest() != digest or metadata.get("sha256") != digest:
+            raise SourceIntegrityError("stored S3 object does not match its expected digest")
+        if size != int(metadata.get("size-bytes", "-1")):
+            raise SourceIntegrityError("stored S3 object does not match its expected size")
+        return size
+
+    def open(self, scope_id: str, digest: str) -> BinaryIO:
+        payload_ref = self.payload_ref(scope_id, digest)
+        response = self.client.get_object(Bucket=self.bucket, Key=self._key(payload_ref))
+        temporary = tempfile.TemporaryFile(mode="w+b")
+        actual = hashlib.sha256()
+        size = 0
+        body = response["Body"]
+        try:
+            while chunk := body.read(CHUNK_SIZE):
+                actual.update(chunk)
+                size += len(chunk)
+                temporary.write(chunk)
+        except BaseException:
+            temporary.close()
+            raise
+        finally:
+            body.close()
+        metadata = response.get("Metadata", {})
+        if not response.get("VersionId") or response["VersionId"] == "null":
+            temporary.close()
+            raise SourceIntegrityError("S3 object is not protected by an immutable version ID")
+        if actual.hexdigest() != digest or metadata.get("sha256") != digest:
+            temporary.close()
+            raise SourceIntegrityError("stored S3 object does not match its expected digest")
+        if size != int(metadata.get("size-bytes", "-1")):
+            temporary.close()
+            raise SourceIntegrityError("stored S3 object does not match its expected size")
+        temporary.seek(0)
+        return temporary
+
+    def object_lock(self, payload_ref: str):
+        self._parse_ref(payload_ref)
+        return nullcontext()
+
+    def iter_objects(self) -> Iterator[SourceObjectCandidate]:
+        paginator = self.client.get_paginator("list_objects_v2")
+        prefix = f"{self.key_prefix}/"
+        for page in paginator.paginate(Bucket=self.bucket, Prefix=prefix):
+            for item in page.get("Contents", []):
+                key = item["Key"]
+                suffix = key[len(prefix) :] if key.startswith(prefix) else ""
+                match = re.fullmatch(r"([0-9a-f]{64})/[0-9a-f]{2}/([0-9a-f]{64})", suffix)
+                if match is None:
+                    continue
+                namespace, digest = match.groups()
+                if digest[:2] != key.rsplit("/", 2)[-2]:
+                    continue
+                ref = f"s3cas://{namespace}/{digest}"
+                candidate = self.inspect_object(ref)
+                if candidate is not None:
+                    yield candidate
+
+    def inspect_object(self, payload_ref: str) -> SourceObjectCandidate | None:
+        key = self._key(payload_ref)
+        try:
+            response = self.client.head_object(Bucket=self.bucket, Key=key)
+        except Exception as error:
+            if _s3_error_code(error) in {"404", "NoSuchKey", "NotFound"}:
+                return None
+            raise
+        return SourceObjectCandidate(
+            payload_ref=payload_ref,
+            size_bytes=int(response["ContentLength"]),
+            device_id=0,
+            file_id=0,
+            etag=response.get("ETag"),
+            version_id=response.get("VersionId"),
+        )
+
+    def delete_object(
+        self, payload_ref: str, *, expected: SourceObjectCandidate | None = None
+    ) -> bool:
+        candidate = expected or self.inspect_object(payload_ref)
+        if candidate is None:
+            return False
+        if candidate.payload_ref != payload_ref:
+            raise ValueError("cleanup candidate does not match the requested object")
+        if not candidate.version_id or candidate.version_id == "null":
+            return False
+        self._ensure_versioning_enabled()
+        try:
+            self.client.delete_object(
+                Bucket=self.bucket,
+                Key=self._key(payload_ref),
+                VersionId=candidate.version_id,
+            )
+            return True
+        except Exception as error:
+            if _s3_error_code(error) in {
+                "404",
+                "NoSuchKey",
+                "NotFound",
+                "PreconditionFailed",
+                "412",
+                "ConditionalRequestConflict",
+                "409",
+            }:
+                return False
+            raise
+
+    def iter_staging_candidates(self) -> Iterator[StagingFileCandidate]:
+        return self._staging.iter_staging_candidates()
+
+    def delete_staging_candidate(self, candidate: StagingFileCandidate) -> bool:
+        return self._staging.delete_staging_candidate(candidate)
+
+
+def _s3_error_code(error: Exception) -> str | None:
+    response = getattr(error, "response", None)
+    if not isinstance(response, dict):
+        return None
+    code = response.get("Error", {}).get("Code")
+    return None if code is None else str(code)
+
+
+def source_store_from_environment(*, repository_root: str | Path) -> SourceStore:
+    backend = os.environ.get("SOURCE_STORE_BACKEND", "file").strip().lower()
+    if backend == "file":
+        return ContentAddressedFileStore.from_environment(repository_root=repository_root)
+    if backend == "s3":
+        return S3ContentAddressedSourceStore.from_environment(repository_root=repository_root)
+    raise ValueError("SOURCE_STORE_BACKEND must be 'file' or 's3'")
 
 
 def _publish_no_replace(source: Path, target: Path) -> None:

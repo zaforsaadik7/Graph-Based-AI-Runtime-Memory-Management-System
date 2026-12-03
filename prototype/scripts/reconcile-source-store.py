@@ -8,16 +8,16 @@ import os
 import sys
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from neo4j import GraphDatabase
 
 from memory_service.core.neo4j_intake import Neo4jIntakeRepository
-from memory_service.core.neo4j_target import is_local_bolt_uri
 from memory_service.core.source_reconciliation import CleanupManifest, SourceReconciler
-from memory_service.core.source_store import ContentAddressedFileStore
+from memory_service.core.source_store import SourceStore, source_store_from_environment
 
 
-def _manifest_path(store: ContentAddressedFileStore, value: str | None) -> Path:
+def _manifest_path(store: SourceStore, value: str | None) -> Path:
     raw_path = Path(value) if value else store.cleanup_plan_root / f"cleanup-{uuid.uuid4()}.json"
     base = store.cleanup_plan_root.resolve()
     unresolved_path = base / raw_path if not raw_path.is_absolute() else raw_path
@@ -41,13 +41,26 @@ def _write_new_manifest(path: Path, content: str) -> None:
         os.fsync(stream.fileno())
 
 
-def _read_manifest(store: ContentAddressedFileStore, value: str) -> CleanupManifest:
+def _read_manifest(store: SourceStore, value: str) -> CleanupManifest:
     path = _manifest_path(store, value)
     if path.is_symlink() or not path.is_file():
         raise ValueError("cleanup manifest must be an existing regular file")
     if path.stat().st_size > 16 * 1024 * 1024:
         raise ValueError("cleanup manifest exceeds the size limit")
     return CleanupManifest.from_json(path.read_text(encoding="utf-8"))
+
+
+def _is_permitted_database_uri(uri: str) -> bool:
+    """Allow local prototype Bolt or verified TLS for a shared Neo4j deployment."""
+    try:
+        parsed = urlsplit(uri)
+    except ValueError:
+        return False
+    if parsed.username is not None or parsed.password is not None:
+        return False
+    if parsed.scheme == "bolt" and parsed.hostname in {"127.0.0.1", "localhost", "::1"}:
+        return parsed.port == 7687
+    return parsed.scheme in {"bolt+s", "neo4j+s"} and parsed.hostname is not None
 
 
 def main() -> int:
@@ -65,17 +78,18 @@ def main() -> int:
     username = os.environ.get("NEO4J_USERNAME", "neo4j")
     password = os.environ.get("NEO4J_PASSWORD", "")
     database = os.environ.get("NEO4J_DATABASE", "neo4j")
-    if not is_local_bolt_uri(uri):
-        print("Source-store cleanup only permits the local Neo4j endpoint.", file=sys.stderr)
+    if not _is_permitted_database_uri(uri):
+        print(
+            "Use local Bolt or a verified TLS Bolt/Neo4j+S endpoint without embedded credentials.",
+            file=sys.stderr,
+        )
         return 2
     if not password or not database:
         print("Set NEO4J_PASSWORD and NEO4J_DATABASE in prototype/.env.", file=sys.stderr)
         return 2
 
     try:
-        store = ContentAddressedFileStore.from_environment(
-            repository_root=Path(__file__).parents[2]
-        )
+        store = source_store_from_environment(repository_root=Path(__file__).parents[2])
         with GraphDatabase.driver(
             uri,
             auth=(username, password),

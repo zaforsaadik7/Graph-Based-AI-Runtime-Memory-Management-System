@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import BinaryIO, Protocol
@@ -43,6 +44,8 @@ class IntakeRepository(Protocol):
     def get_source(self, source_id: str, scope_id: str) -> SourceItem | None: ...
 
     def has_payload_reference(self, payload_ref: str) -> bool: ...
+
+    def payload_lifecycle_lock(self, payload_ref: str): ...
 
 
 @dataclass(frozen=True)
@@ -100,21 +103,25 @@ class SourceIntakeService:
             payload_ref = self.source_store.payload_ref(scope_id, staged.digest)
             existing = self.repository.get_receipt(intake_id)
             if existing is not None:
-                with self.source_store.object_lock(payload_ref):
+                with payload_lifecycle_lock(
+                    self.source_store, self.repository, payload_ref
+                ) as locked_repository:
                     if existing.scope_id != scope_id or existing.request_fingerprint != fingerprint:
                         raise IdempotencyConflictError(
                             "idempotency key was already used for a different source request"
                         )
-                    self._verify_existing_source(existing)
+                    self._verify_existing_source(existing, repository=locked_repository)
                     return existing
-            with self.source_store.object_lock(payload_ref):
-                existing = self.repository.get_receipt(intake_id)
+            with payload_lifecycle_lock(
+                self.source_store, self.repository, payload_ref
+            ) as locked_repository:
+                existing = locked_repository.get_receipt(intake_id)
                 if existing is not None:
                     if existing.scope_id != scope_id or existing.request_fingerprint != fingerprint:
                         raise IdempotencyConflictError(
                             "idempotency key was already used for a different source request"
                         )
-                    self._verify_existing_source(existing)
+                    self._verify_existing_source(existing, repository=locked_repository)
                     return existing
 
                 stored = self.source_store.publish(staged)
@@ -141,7 +148,7 @@ class SourceIntakeService:
                     received_at=now,
                     status_updated_at=now,
                 )
-                result = self.repository.save_receipt_and_source(receipt, source)
+                result = locked_repository.save_receipt_and_source(receipt, source)
                 if (
                     result.request_fingerprint != fingerprint
                     or result.scope_id != scope_id
@@ -171,8 +178,9 @@ class SourceIntakeService:
             stream=self.source_store.open(scope_id, source.content_digest.value),
         )
 
-    def _verify_existing_source(self, receipt: IntakeReceipt) -> None:
-        source = self.repository.get_source(receipt.source_id, receipt.scope_id)
+    def _verify_existing_source(self, receipt: IntakeReceipt, *, repository=None) -> None:
+        source_repository = repository or self.repository
+        source = source_repository.get_source(receipt.source_id, receipt.scope_id)
         if (
             source is None
             or source.source_id != receipt.source_id
@@ -197,6 +205,20 @@ class SourceIntakeService:
 def _require_access(caller: CallerContext, operation: Operation, scope_id: str) -> None:
     if not scope_id or not caller.access.permits(operation, scope_id):
         raise IntakeDeniedError("caller is not authorized for this operation and scope")
+
+
+@contextmanager
+def payload_lifecycle_lock(
+    source_store: SourceStore, repository: IntakeRepository, payload_ref: str
+):
+    """Serialize publication, registration, and cleanup across every worker."""
+    database_lock = getattr(repository, "payload_lifecycle_lock", None)
+    if database_lock is not None:
+        with database_lock(payload_ref) as locked_repository:
+            yield locked_repository
+    else:
+        with source_store.object_lock(payload_ref):
+            yield repository
 
 
 def _validate_idempotency_key(value: str) -> None:
