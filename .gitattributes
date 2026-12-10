@@ -10,3 +10,11 @@
 *.wav binary
 *.avi binary
 *.bin binary
+*.webp binary
+*.tif binary
+*.tiff binary
+*.gif binary
+*.bmp binary
+
+# Provisioning verifies the exact manifest and requirements bytes.
+/prototype/config/m6-* -text !eol

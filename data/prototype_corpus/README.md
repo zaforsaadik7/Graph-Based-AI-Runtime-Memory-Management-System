@@ -2,7 +2,7 @@
 
 This is a deterministic, fictional prototype fixture. It contains no real people or company records. Start with `manifest.json`; reference claims and queries are in `gold_memory_facts.json` and `gold_queries.json`. Graph routing and test-gated modules are specified in their own fixtures. Original input payloads are under `sources/`.
 
-**Status:** The user approved this corpus for the initial engineering comparison. Gold labels remain drafts and require human review before scoring tools or reporting results. This corpus is too small to support publication-level claims. Unsupported payloads are deliberately retained as test inputs and must not yield invented facts.
+**Status:** The user approved this corpus for prototype integration and error discovery. Its gold labels remain drafts and require human review before they support accuracy scoring. The [M6 verification summary](../../docs/implementation/modules/M6-input-family-parser-routing.md#recorded-prototype-evidence) describes the source-verified subset used for the six local parsing batches. Unsupported payloads are retained as test inputs and must preserve their source without inferred facts.
 
 The fixtures intentionally contain distinct scopes, overlapping names, temporal changes, plan/completion differences, an `UPDATES` chain, an `EXTENDS` relation, an unapproved proposal, approximate quantities, a backdated ownership correction, and source types with different provenance locations. See `COVERAGE_AUDIT.md` for coverage limits.
 

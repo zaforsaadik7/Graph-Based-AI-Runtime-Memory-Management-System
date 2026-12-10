@@ -1,6 +1,6 @@
 # Prototype Implementation Plan
 
-**Status:** Full-scope implementation selected by the user on 2026-12-02; module plan active. M1–M5 are complete, including the M5 final audit and live database checks on 2026-12-03. Current module: M6. The only running API endpoint remains the local health endpoint; M5 adds an internal durable intake service, not a public memory endpoint.
+**Status:** M1–M6 are complete within the approved Windows prototype scope. M6 parser routes remain provisional. M7 semantic extraction awaits implementation-plan approval. The only public prototype API endpoint is the local health endpoint. M5 durable intake and M6 parsing are internal services.
 **Plan date:** 2026-12-02 (Asia/Dhaka)
 **Governing architecture:** [`06_main_architecture.md`](06_main_architecture.md)
 **Detailed handoff:** [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md)
@@ -131,7 +131,7 @@ Only when every required check passes and the user has the report does the next 
 
 ## 7. Current implementation module
 
-**M1 — Runtime and local setup, M2 — Core contracts and caller context, M3 — Versioned schemas plus relation/event-kind registry validation, M4 — Neo4j layout and migrations, and M5 — Durable source intake are complete.** Current module: **M6 — Input-family parser routing**. M5 does not implement parsing, extraction, retrieval, or graph materialization.
+**M1–M6 are complete within the approved prototype scope.** M7 owns the next semantic extraction step. Its implementation and tests begin after the user approves that module's plan.
 
 ## 8. Decisions that must be made before dependent code
 
@@ -156,4 +156,4 @@ Any recommendation for these choices will include the simplest compatible option
 
 ---
 
-**Execution status:** Full-scope implementation is underway. M1 through M5 are complete; M6 is next.
+**Execution status:** The user accepted the [M6 closeout](docs/implementation/modules/M6-input-family-parser-routing.md) and authorized its local commit on 2026-12-11 (Asia/Dhaka). Broader comparisons, adjudication, sealed evaluation, and final routing decisions carry forward as research work. M7 implementation awaits user approval of its plan.

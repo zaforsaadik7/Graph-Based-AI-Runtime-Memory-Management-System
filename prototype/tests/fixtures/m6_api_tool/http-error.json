@@ -1,0 +1,10 @@
+{
+  "request": {"id": "REQ-F03", "url": "https://sample.example.invalid/checks", "cursor": "C-09"},
+  "captured_at": "2026-12-09T09:00:02+06:00",
+  "response": {
+    "http_status": 429,
+    "status": "error",
+    "headers": {"Retry-After": "120"},
+    "body": {"error": {"code": "RATE_LIMIT", "message": "Try again in 120 seconds.", "retryable": true}}
+  }
+}

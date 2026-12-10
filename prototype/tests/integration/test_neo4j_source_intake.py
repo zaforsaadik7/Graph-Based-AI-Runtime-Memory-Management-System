@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ctypes
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -12,12 +14,13 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from io import BytesIO
 from pathlib import Path
-from threading import Event
+from threading import Event, Lock, Thread
 
 import pytest
 from neo4j import GraphDatabase
 from neo4j.exceptions import Neo4jError
 
+import memory_service.core.parsing.service as parser_service_module
 from memory_service.core.contracts import (
     AuthorizationOutcome,
     CallerContext,
@@ -25,10 +28,15 @@ from memory_service.core.contracts import (
     IntakeState,
     Operation,
     PrincipalContext,
+    ProcessingState,
     Provenance,
 )
 from memory_service.core.neo4j_intake import Neo4jIntakeRepository
 from memory_service.core.neo4j_storage import stable_application_id
+from memory_service.core.parsing import isolated
+from memory_service.core.parsing.isolated import ParserCapacityError
+from memory_service.core.parsing.registry import build_default_registry
+from memory_service.core.parsing.service import ParserService
 from memory_service.core.source_intake import (
     IdempotencyConflictError,
     SourceIntakeService,
@@ -42,7 +50,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _caller(scopes: frozenset[str]) -> CallerContext:
+def _caller(scopes: frozenset[str], operation: Operation = Operation.MEMORY_WRITE) -> CallerContext:
     principal = PrincipalContext(
         principal_id="m5-integration-user",
         client_id="m5-integration-client",
@@ -51,7 +59,7 @@ def _caller(scopes: frozenset[str]) -> CallerContext:
     access = EffectiveAccess(
         outcome=AuthorizationOutcome.ALLOW,
         principal=principal,
-        operation=Operation.MEMORY_WRITE,
+        operation=operation,
         allowed_scope_ids=scopes,
         policy_version="m5-test-policy",
         grant_epoch="m5-test-grant",
@@ -458,6 +466,228 @@ os._exit(74)
             "MATCH (n:PayloadLifecycleGuard {payload_ref: $payload_ref}) DELETE n",
             payload_ref=source.payload_ref,
             database=database,
+        )
+
+
+@pytest.mark.skipif(os.name != "nt", reason="requires the Windows AppContainer parser worker")
+def test_m6_parser_concurrent_capacity_and_neo4j_service_headroom(tmp_path, monkeypatch, request):
+    """Exercise two actual M6 workers, immediate overload, and a live Neo4j heartbeat."""
+    uri = os.environ.get("NEO4J_URI", "bolt://127.0.0.1:7687")
+    username = os.environ.get("NEO4J_USERNAME", "neo4j")
+    database = os.environ.get("NEO4J_DATABASE", "neo4j")
+    password = os.environ["NEO4J_PASSWORD"]
+    scope_id = f"m6-concurrency-scope-{uuid.uuid4().hex}"
+    write_caller = _caller(frozenset({scope_id}))
+    read_caller = _caller(frozenset({scope_id}), Operation.RECORD_READ)
+    repository_root = Path(__file__).parents[3]
+    source_root = tmp_path / "m6-concurrency-source-store"
+    payload = (b"parser concurrency headroom probe\n" * 65_536)[: 2 * 1024 * 1024]
+
+    with GraphDatabase.driver(
+        uri, auth=(username, password), database=database, telemetry_disabled=True
+    ) as driver:
+        driver.verify_connectivity()
+        repository = Neo4jIntakeRepository(driver, database=database)
+        store = ContentAddressedFileStore(
+            source_root, repository_root=repository_root, max_source_bytes=8 * 1024 * 1024
+        )
+        intake = SourceIntakeService(store, repository)
+        receipts = [
+            intake.accept(
+                caller=write_caller,
+                scope_id=scope_id,
+                idempotency_key=f"m6-concurrent-{index}-{uuid.uuid4().hex}",
+                stream=BytesIO(payload),
+                declared_media_type="text/plain",
+                provenance=Provenance(kind="m6-concurrency-test"),
+                source_metadata={"filename": f"concurrent-{index}.txt"},
+            )
+            for index in range(3)
+        ]
+
+        def cleanup_test_records():
+            with GraphDatabase.driver(
+                uri, auth=(username, password), database=database, telemetry_disabled=True
+            ) as cleanup_driver:
+                cleanup_driver.execute_query(
+                    "MATCH (n) WHERE n.intake_id IN $intake_ids OR n.source_id IN $source_ids "
+                    "DETACH DELETE n",
+                    intake_ids=[receipt.intake_id for receipt in receipts],
+                    source_ids=[receipt.source_id for receipt in receipts],
+                    database=database,
+                )
+                cleanup_driver.execute_query(
+                    "MATCH (n:PayloadLifecycleGuard) WHERE n.payload_ref IN $payload_refs DELETE n",
+                    payload_refs=[store.payload_ref(scope_id, hashlib.sha256(payload).hexdigest())],
+                    database=database,
+                )
+
+        request.addfinalizer(cleanup_test_records)
+        service = ParserService(intake, build_default_registry())
+
+        both_inside_parser = Event()
+        release_workers = Event()
+        count_lock = Lock()
+        arrived = 0
+        real_parse = parser_service_module.parse_source_isolated
+
+        def gate_then_parse(*args, **kwargs):
+            nonlocal arrived
+            with count_lock:
+                arrived += 1
+                if arrived == 2:
+                    both_inside_parser.set()
+            if not release_workers.wait(20):
+                raise TimeoutError("concurrency test release gate timed out")
+            return real_parse(*args, **kwargs)
+
+        monkeypatch.setattr(parser_service_module, "parse_source_isolated", gate_then_parse)
+
+        workers = []
+        worker_lock = Lock()
+        real_create_worker = isolated.create_worker_process
+        approved_executable = (Path(sys.base_prefix) / "pythonw.exe").resolve()
+
+        def record_worker(*args, **kwargs):
+            assert kwargs["executable"] == approved_executable
+            assert kwargs["sandbox_level"] == "appcontainer"
+            worker = real_create_worker(*args, **kwargs)
+            with worker_lock:
+                workers.append(worker)
+            return worker
+
+        monkeypatch.setattr(isolated, "create_worker_process", record_worker)
+
+        memory = {"max_active_workers": 0, "peak_aggregate_worker_working_set": 0}
+        neo4j_health = {"checks": 0, "max_latency_ms": 0.0, "errors": []}
+        monitor_stop = Event()
+
+        class _ProcessMemoryCounters(ctypes.Structure):
+            _fields_ = [
+                ("cb", ctypes.c_ulong),
+                ("PageFaultCount", ctypes.c_ulong),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        get_memory = psapi.GetProcessMemoryInfo
+        get_memory.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(_ProcessMemoryCounters),
+            ctypes.c_ulong,
+        ]
+        get_memory.restype = ctypes.c_int
+
+        def working_set(process_handle):
+            counters = _ProcessMemoryCounters()
+            counters.cb = ctypes.sizeof(counters)
+            if not get_memory(process_handle, ctypes.byref(counters), counters.cb):
+                return 0
+            return int(counters.WorkingSetSize)
+
+        def monitor_load():
+            while not monitor_stop.is_set():
+                with worker_lock:
+                    snapshot = tuple(workers)
+                active = []
+                aggregate = 0
+                for worker in snapshot:
+                    try:
+                        if not worker.wait(0):
+                            active.append(worker)
+                            aggregate += working_set(worker.process)
+                    except Exception:
+                        continue
+                memory["max_active_workers"] = max(memory["max_active_workers"], len(active))
+                memory["peak_aggregate_worker_working_set"] = max(
+                    memory["peak_aggregate_worker_working_set"], aggregate
+                )
+                started = time.perf_counter()
+                try:
+                    record = driver.execute_query("RETURN 1 AS healthy", database=database)
+                    assert record.records[0]["healthy"] == 1
+                    neo4j_health["checks"] += 1
+                    neo4j_health["max_latency_ms"] = max(
+                        neo4j_health["max_latency_ms"],
+                        (time.perf_counter() - started) * 1000,
+                    )
+                except Exception as exc:  # recorded and asserted after the worker run
+                    neo4j_health["errors"].append(type(exc).__name__)
+                monitor_stop.wait(0.05)
+
+        monitor = Thread(target=monitor_load, daemon=True)
+        monitor.start()
+        start = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            first = executor.submit(
+                service.parse_accepted_source,
+                caller=read_caller,
+                receipt=receipts[0],
+                scope_id=scope_id,
+            )
+            second = executor.submit(
+                service.parse_accepted_source,
+                caller=read_caller,
+                receipt=receipts[1],
+                scope_id=scope_id,
+            )
+            try:
+                assert both_inside_parser.wait(15), "two requests did not reach the parser together"
+                overload_started = time.perf_counter()
+                with pytest.raises(ParserCapacityError, match="capacity is full"):
+                    service.parse_accepted_source(
+                        caller=read_caller,
+                        receipt=receipts[2],
+                        scope_id=scope_id,
+                    )
+                overload_ms = (time.perf_counter() - overload_started) * 1000
+                assert overload_ms < 500, (
+                    f"third request was not rejected immediately: {overload_ms:.1f}ms"
+                )
+            finally:
+                release_workers.set()
+            results = [first.result(timeout=90), second.result(timeout=90)]
+
+        retried = service.parse_accepted_source(
+            caller=read_caller, receipt=receipts[2], scope_id=scope_id
+        )
+        monitor_stop.set()
+        monitor.join(timeout=3)
+        duration_seconds = time.perf_counter() - start
+
+        assert all(result.processing_run.status == ProcessingState.COMPLETE for result in results)
+        assert retried.processing_run.status == ProcessingState.COMPLETE
+        assert memory["max_active_workers"] == 2, memory
+        assert memory["peak_aggregate_worker_working_set"] > 0, memory
+        assert len(workers) == 3, (
+            f"expected two workers plus the released-slot retry, got {len(workers)}"
+        )
+        assert neo4j_health["checks"] > 0, neo4j_health
+        assert not neo4j_health["errors"], neo4j_health
+        print(
+            "M6 concurrency/headroom evidence:",
+            json.dumps(
+                {
+                    "windows_build": list(sys.getwindowsversion()),
+                    "accepted_concurrent_workers": memory["max_active_workers"],
+                    "peak_aggregate_worker_working_set_bytes": memory[
+                        "peak_aggregate_worker_working_set"
+                    ],
+                    "workers_started_including_retry": len(workers),
+                    "third_request_rejection_ms": round(overload_ms, 2),
+                    "neo4j_health_queries": neo4j_health["checks"],
+                    "neo4j_max_query_latency_ms": round(neo4j_health["max_latency_ms"], 2),
+                    "total_seconds": round(duration_seconds, 2),
+                },
+                sort_keys=True,
+            ),
         )
 
 

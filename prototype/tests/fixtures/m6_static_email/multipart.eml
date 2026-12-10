@@ -1,0 +1,40 @@
+From: Mina Das <mina@desk.example.invalid>
+To: Noe Silva <noe@desk.example.invalid>
+Date: Wed, 09 Dec 2026 11:00:00 +0600
+Subject: Desk evidence bundle
+Message-ID: <desk-03@desk.example.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="outer"
+
+--outer
+Content-Type: multipart/mixed; boundary="inner"
+
+--inner
+Content-Type: text/plain; charset=utf-8
+
+Readable message part.
+
+--inner
+Content-Type: text/plain; charset=invalid-fixture-charset
+
+Unreadable by declared charset.
+
+--inner--
+--outer
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="reading.bin"
+Content-Transfer-Encoding: base64
+
+YWJj
+--outer
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="reading.bin"
+Content-Transfer-Encoding: base64
+
+YWJjZGU=
+--outer
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+
+eHl6
+--outer--

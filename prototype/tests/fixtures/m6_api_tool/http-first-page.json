@@ -1,0 +1,15 @@
+{
+  "request": {"id": "REQ-F01", "url": "https://sample.example.invalid/checks", "cursor": null},
+  "captured_at": "2026-12-09T09:00:00+06:00",
+  "response": {
+    "http_status": 200,
+    "status": "partial",
+    "body": {
+      "items": [
+        {"item/id~": "সাত", "reading": 0.0, "verified": false},
+        {"item/id~": "C-08", "reading": 0, "verified": true}
+      ],
+      "next_cursor": "C-09"
+    }
+  }
+}

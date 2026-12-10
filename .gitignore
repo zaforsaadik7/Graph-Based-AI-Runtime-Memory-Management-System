@@ -44,6 +44,10 @@ neo4j/backups/
 # Prototype run outputs remain local until reviewed and intentionally exported.
 /prototype/runs/
 
+# Local M6 research materials. Only the reference schemas are in the public checkout.
+/data/m6_parser_references/*
+!/data/m6_parser_references/schemas/
+
 # Superseded proposal and architecture exports
 /output/pdf/graph_based_ai_memory_proposal.*
 /output/pdf/graph_based_ai_memory_proposal_BUILD.md

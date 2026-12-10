@@ -1,7 +1,7 @@
 # P-04a Neo4j Community Prototype Deployment
 
 **Milestone:** P-04 storage implementation, subdecision A: local deployment  
-**Status:** User-approved 2026-11-29; exact-version compatibility, startup, persistence, and recovery checks remain. No installation or environment change has been made by this proposal.  
+**Status:** User-approved 2026-11-29 and implemented for the Windows prototype. The configured Neo4j Community 5.26.34 instance passed connectivity, migration/schema/index readiness and offline structural checks on 2026-12-03. On 2026-12-08 the pinned version passed two fresh offline restores apiece for a synthetic dataset with source files and for a detached copy of the configured application store. The configured original stayed offline and its files matched their pre-capture hashes. [M6 prototype verification summary](docs/implementation/modules/M6-input-family-parser-routing.md#recorded-prototype-evidence)
 **Backend already approved:** Neo4j Community Edition. This document chooses only how to run it for the Windows prototype; it does not select a production deployment.
 
 ## 1. Recommendation
@@ -61,4 +61,4 @@ Neo4j Desktop is convenient for local graph work, but its current Desktop docume
 
 ## 6. Decision record and remaining checks
 
-P-04a is approved: run Neo4j Community Edition from the Windows ZIP distribution as a foreground console process, using a supported JDK, with local-only access, local credentials, and database data stored outside tracked source files. Do not substitute Desktop's bundled Developer Edition. The selected setup is a design decision; exact installed-version compatibility, startup, persistence, and recovery checks remain implementation verification. P-04b–P-04g are separately approved and design-complete. Production storage remains a later post-prototype deployment choice.
+P-04a specifies the Windows Neo4j Community ZIP distribution as a foreground console process, using a supported JDK, loopback access, local credentials, and database paths outside tracked source files. The pinned version, restart, and same-version application recovery have been verified with the synthetic store and a detached copy of the configured store. P-04b–P-04g are separately approved and design-complete. Production storage remains a later post-prototype deployment choice.

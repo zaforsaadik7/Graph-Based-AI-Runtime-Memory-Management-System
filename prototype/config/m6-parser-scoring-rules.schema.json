@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M6 parser scoring rule register v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "rules_version",
+    "phase",
+    "policy",
+    "metrics",
+    "profiles",
+    "groups"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "m6-parser-scoring-rules.v1"
+    },
+    "rules_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "phase": {
+      "const": "rules_only"
+    },
+    "policy": {
+      "$ref": "#/$defs/policy"
+    },
+    "metrics": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/metric"
+      }
+    },
+    "profiles": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/profile"
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/group"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "words": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "coeff": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "location": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "basis",
+            "tolerance"
+          ],
+          "properties": {
+            "basis": {
+              "$ref": "#/$defs/words"
+            },
+            "tolerance": {
+              "const": "exact"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "basis",
+            "tolerance",
+            "threshold"
+          ],
+          "properties": {
+            "basis": {
+              "$ref": "#/$defs/words"
+            },
+            "tolerance": {
+              "const": "iou_at_least"
+            },
+            "threshold": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "basis",
+            "tolerance",
+            "key",
+            "unit"
+          ],
+          "properties": {
+            "basis": {
+              "$ref": "#/$defs/words"
+            },
+            "tolerance": {
+              "const": "reference_resolution"
+            },
+            "key": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]*$"
+            },
+            "unit": {
+              "const": "ms"
+            }
+          }
+        }
+      ]
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "mode",
+        "metric",
+        "candidates",
+        "unit",
+        "alignment",
+        "normalization",
+        "location",
+        "supporting",
+        "guard"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/words"
+        },
+        "mode": {
+          "enum": [
+            "conformance",
+            "reference_only",
+            "paired",
+            "conditional",
+            "diagnostic",
+            "blocked"
+          ]
+        },
+        "metric": {
+          "$ref": "#/$defs/id"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "unit": {
+          "$ref": "#/$defs/words"
+        },
+        "alignment": {
+          "$ref": "#/$defs/words"
+        },
+        "normalization": {
+          "$ref": "#/$defs/words"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "supporting": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/words"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "guard": {
+          "$ref": "#/$defs/words"
+        }
+      }
+    },
+    "inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "tasks"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/words"
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/task"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "families"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "families": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/inventory"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "identity",
+        "scope",
+        "evidence",
+        "limits"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "baseline",
+            "admitted",
+            "conditional",
+            "diagnostic"
+          ]
+        },
+        "identity": {
+          "$ref": "#/$defs/words"
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/words"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "limits": {
+          "$ref": "#/$defs/words"
+        }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "direction",
+        "numerator",
+        "denominator",
+        "unit",
+        "meaning"
+      ],
+      "properties": {
+        "direction": {
+          "enum": [
+            "higher",
+            "lower"
+          ]
+        },
+        "numerator": {
+          "$ref": "#/$defs/coeff"
+        },
+        "denominator": {
+          "$ref": "#/$defs/coeff"
+        },
+        "unit": {
+          "enum": [
+            "fraction",
+            "error_rate"
+          ]
+        },
+        "meaning": {
+          "$ref": "#/$defs/words"
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_boundary",
+        "profile_freeze",
+        "reporting_counts",
+        "comparison",
+        "uncertainty",
+        "unavailable",
+        "alignment",
+        "operation",
+        "exclusions"
+      ],
+      "properties": {
+        "evidence_boundary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "engineering",
+            "exploratory",
+            "confirmatory",
+            "exploratory_reference_evidence",
+            "ai_observations_alone_eligible",
+            "confirmatory_human_adjudication_required",
+            "references"
+          ],
+          "properties": {
+            "engineering": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "exploratory": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "confirmatory": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "exploratory_reference_evidence": {
+              "const": ["source_verified_with_trace", "single_human_source_review"]
+            },
+            "ai_observations_alone_eligible": {
+              "const": false
+            },
+            "confirmatory_human_adjudication_required": {
+              "const": true
+            },
+            "references": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          }
+        },
+        "profile_freeze": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/words"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reporting_counts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "comparison": {
+          "$ref": "#/$defs/words"
+        },
+        "uncertainty": {
+          "$ref": "#/$defs/words"
+        },
+        "unavailable": {
+          "$ref": "#/$defs/words"
+        },
+        "alignment": {
+          "$ref": "#/$defs/words"
+        },
+        "operation": {
+          "$ref": "#/$defs/words"
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/words"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

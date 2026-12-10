@@ -8,7 +8,7 @@
 
 The intake path must preserve the original source item first. A parser may then produce text, fields, layout, or other structure; a separate LLM-assisted extraction step may interpret that representation into typed memories. The parser does not decide that a fact is true, and the semantic extractor does not replace the original source.
 
-This review proposes candidates and routing logic from primary project documentation. Documentation establishes capabilities and known design characteristics, not which candidate is most accurate on our inputs. The approved corpus must provide that comparison. Accordingly, all candidates below remain **shortlisted**, not adopted.
+This review records the original candidate shortlist and routing rationale. The [M6 public implementation report](docs/implementation/modules/M6-input-family-parser-routing.md) summarizes the evaluation scopes and prototype verification. Final parser selection requires the broader comparisons.
 
 ## 2. Recommended overall design
 
@@ -135,3 +135,7 @@ No parser winner or production routing policy is finalized until these points ar
 - Tree-sitter: [official repository](https://github.com/tree-sitter/tree-sitter)
 - Python standard library: [ZIP files](https://docs.python.org/3/library/zipfile.html)
 - Structured output validation: [Pydantic AI](https://pydantic.dev/docs/ai/core-concepts/output/), [JSON Schema](https://json-schema.org/specification)
+
+## Current M6 status update — 2026-12-04
+
+This earlier shortlist is background research. The internal M6 evaluation considered PaddleOCR-VL-1.6 and the PaddleOCR-VL-1.8 candidate approved on 2026-12-04. It records the disabled MinerU 4.3.0 Flash route and the separate DocVortex native PDF candidate approved on 2026-12-07. PyMuPDF remains excluded pending acceptable licensing. Route selection follows the R3 comparison. [M6 public implementation report](docs/implementation/modules/M6-input-family-parser-routing.md)

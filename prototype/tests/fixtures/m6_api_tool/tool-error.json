@@ -1,0 +1,7 @@
+{
+  "tool": {"name": "read_saved_checks", "invocation_id": "TOOL-F02"},
+  "captured_at": "2026-12-09T09:00:04+06:00",
+  "status": "error",
+  "source": {"source_id": "fixture-http-error", "request_id": "REQ-F03"},
+  "error": {"code": "UPSTREAM_RATE_LIMIT", "message": "Saved request failed.", "retryable": true, "details": {}}
+}

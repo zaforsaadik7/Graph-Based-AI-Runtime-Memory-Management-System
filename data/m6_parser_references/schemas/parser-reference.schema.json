@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:graph-memory-research:m6:parser-reference:v1",
+  "title": "M6 Parser Reference Annotation",
+  "description": "One source-traceable parser reference annotation. It describes source content and structure, not semantic memory facts or answer quality.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "annotation_id", "case_id", "source", "evaluation", "annotation", "units"],
+  "properties": {
+    "schema_version": {"const": "m6-parser-reference.v1"},
+    "annotation_id": {"$ref": "#/$defs/id"},
+    "case_id": {"$ref": "#/$defs/id"},
+    "source": {"$ref": "#/$defs/source_ref"},
+    "evaluation": {"$ref": "#/$defs/evaluation"},
+    "annotation": {"$ref": "#/$defs/annotation"},
+    "units": {"type": "array", "items": {"$ref": "#/$defs/unit"}},
+    "ambiguities": {"type": "array", "items": {"$ref": "#/$defs/ambiguity"}, "default": []},
+    "family_details": {"$ref": "#/$defs/family_details"},
+    "notes": {"type": "array", "items": {"type": "string"}, "default": []}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"source": {"properties": {"rights_status": {"enum": ["pending", "excluded"]}}, "required": ["rights_status"]}}, "required": ["source"]},
+      "then": {"properties": {"evaluation": {"properties": {"split": {"const": "excluded"}}, "required": ["split"]}}}
+    },
+    {
+      "if": {
+        "properties": {"evaluation": {"properties": {"split": {"enum": ["dev", "sealed_test"]}}, "required": ["split"]}},
+        "required": ["evaluation"]
+      },
+      "then": {
+        "properties": {
+          "evaluation": {"properties": {"expected_support_status": {"not": {"const": "not_assessed"}}}},
+          "units": {"items": {"properties": {"segments": {"items": {"properties": {"expected_route_status": {"not": {"const": "not_assessed"}}}}}}}}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+    "source_ref": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_id", "sha256", "byte_length", "media_type", "input_family", "subtype", "lineage_group_id", "provenance", "rights_status"],
+      "properties": {
+        "source_id": {"$ref": "#/$defs/id"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "byte_length": {"type": "integer", "minimum": 0},
+        "media_type": {"type": "string", "minLength": 1},
+        "input_family": {"enum": ["conversation", "structured", "table", "document", "pdf", "image", "audio", "video", "code", "archive", "web_email", "unknown"]},
+        "subtype": {"type": "string", "minLength": 1},
+        "lineage_group_id": {"$ref": "#/$defs/id"},
+        "provenance": {"enum": ["synthetic", "public_dataset", "local_consent", "other_documented"]},
+        "rights_status": {"enum": ["approved", "restricted_approved", "pending", "excluded"]},
+        "rights_record_id": {"type": ["string", "null"]},
+        "source_locator_ref": {"type": ["string", "null"], "description": "Opaque approved storage identifier; do not expose private absolute paths."},
+        "generation_recipe_id": {"type": ["string", "null"]}
+      },
+      "allOf": [
+        {"if": {"properties": {"rights_status": {"enum": ["pending", "excluded"]}}, "required": ["rights_status"]}, "then": {"properties": {"source_locator_ref": {"type": "null"}}}},
+        {"if": {"properties": {"rights_status": {"const": "restricted_approved"}}, "required": ["rights_status"]}, "then": {"properties": {"source_locator_ref": {"type": "string", "minLength": 1}}}}
+      ]
+    },
+    "evaluation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["split", "expected_support_status"],
+      "properties": {
+        "split": {"enum": ["calibration", "dev", "sealed_test", "excluded"]},
+        "expected_support_status": {"enum": ["supported", "unsupported", "partial_by_design", "not_assessed"]},
+        "route_contract_id": {"type": ["string", "null"]},
+        "exclusion_reason": {"type": ["string", "null"]}
+      }
+    },
+    "annotation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "status", "protocol_version", "reviewer_id", "created_at"],
+      "properties": {
+        "kind": {"enum": ["generated_candidate", "independent", "adjudication"]},
+        "status": {"enum": ["draft", "submitted", "adjudicated", "frozen", "unscorable"]},
+        "protocol_version": {"type": "string", "minLength": 1},
+        "reviewer_id": {"type": "string", "minLength": 1, "description": "Pseudonym or role ID; never a personal name in distributable artifacts."},
+        "created_at": {"type": "string", "format": "date-time"},
+        "adjudicates_annotation_ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}, "default": []},
+        "decision_reason": {"type": ["string", "null"]},
+        "reviewer_blinded_to_parser": {"type": "boolean", "default": true},
+        "reviewer_blinded_to_other_labels": {"type": "boolean", "default": true}
+      },
+      "allOf": [
+        {"if": {"properties": {"kind": {"const": "adjudication"}}, "required": ["kind"]}, "then": {"properties": {"adjudicates_annotation_ids": {"minItems": 2}, "decision_reason": {"type": "string", "minLength": 1}}}},
+        {"if": {"properties": {"kind": {"const": "independent"}}, "required": ["kind"]}, "then": {"properties": {"adjudicates_annotation_ids": {"maxItems": 0}}}}
+      ]
+    },
+    "unit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["unit_id", "unit_type", "ordinal", "segments"],
+      "properties": {
+        "unit_id": {"$ref": "#/$defs/id"},
+        "unit_type": {"enum": ["source", "record", "turn", "page", "slide", "sheet", "image", "audio_stream", "video_stream", "frame", "archive_member", "code_file", "other"]},
+        "ordinal": {"type": "integer", "minimum": 0},
+        "expected_count": {"type": ["integer", "null"], "minimum": 0},
+        "verifiable": {"type": "boolean", "default": true},
+        "locator": {"$ref": "#/$defs/locator"},
+        "segments": {"type": "array", "items": {"$ref": "#/$defs/segment"}}
+      }
+    },
+    "segment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["segment_id", "ordinal", "segment_type", "verification_status", "expected_route_status"],
+      "properties": {
+        "segment_id": {"$ref": "#/$defs/id"},
+        "ordinal": {"type": "integer", "minimum": 0},
+        "segment_type": {"type": "string", "minLength": 1, "description": "Semantic-neutral source element, e.g. text, table_cell, speaker_turn, code_span, archive_member."},
+        "exact_text": {"type": ["string", "null"]},
+        "normalized_text": {"type": ["string", "null"], "description": "Scoring form under a separately frozen normalization rule; never replaces exact_text."},
+        "expected_value": {},
+        "structure": {"type": "object", "description": "Source-observed structural attributes such as row/column, speaker/turn, formula/cache, or code language."},
+        "locator": {"$ref": "#/$defs/locator"},
+        "verification_status": {"enum": ["verified", "uncertain", "unreadable", "not_applicable"]},
+        "expected_route_status": {"enum": ["returned", "omitted_by_contract", "partial_by_contract", "unscorable", "not_assessed"]},
+        "expected_route_reason": {"type": ["string", "null"]},
+        "attributes": {"type": "object", "description": "Optional family-specific, source-observed fields."}
+      }
+    },
+    "locator": {
+      "type": "object", "additionalProperties": false,
+      "required": ["scheme"],
+      "properties": {
+        "scheme": {"enum": ["byte_offset", "character_offset", "page", "slide", "sheet_cell", "image_region", "audio_time", "video_time", "archive_path", "code_line", "source_order", "other"]},
+        "unit_id": {"type": ["string", "null"]},
+        "start": {"type": ["integer", "number", "null"], "minimum": 0},
+        "end": {"type": ["integer", "number", "null"], "minimum": 0},
+        "page_number": {"type": ["integer", "null"], "minimum": 1},
+        "sheet_name": {"type": ["string", "null"]},
+        "cell_ref": {"type": ["string", "null"]},
+        "archive_path": {"type": ["string", "null"]},
+        "line_start": {"type": ["integer", "null"], "minimum": 1},
+        "line_end": {"type": ["integer", "null"], "minimum": 1},
+        "bbox_xyxy_normalized": {"type": ["array", "null"], "prefixItems": [{"type": "number", "minimum": 0, "maximum": 1}, {"type": "number", "minimum": 0, "maximum": 1}, {"type": "number", "minimum": 0, "maximum": 1}, {"type": "number", "minimum": 0, "maximum": 1}], "items": false},
+        "time_start_seconds": {"type": ["number", "null"], "minimum": 0},
+        "time_end_seconds": {"type": ["number", "null"], "minimum": 0},
+        "tolerance": {"type": ["number", "null"], "minimum": 0},
+        "tolerance_unit": {"type": ["string", "null"]},
+        "description": {"type": ["string", "null"]}
+      }
+    },
+    "ambiguity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ambiguity_id", "description", "affected_dimensions", "resolution"],
+      "properties": {
+        "ambiguity_id": {"$ref": "#/$defs/id"},
+        "description": {"type": "string", "minLength": 1},
+        "affected_dimensions": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "resolution": {"enum": ["mark_uncertain", "exclude_dimension", "exclude_item", "adjudicated_from_source"]}
+      }
+    },
+    "family_details": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "conversation": {"$ref": "#/$defs/conversation_details"},
+        "document": {"$ref": "#/$defs/document_details"},
+        "image": {"$ref": "#/$defs/image_details"},
+        "code": {"$ref": "#/$defs/code_details"},
+        "archive": {"$ref": "#/$defs/archive_details"},
+        "audio": {"$ref": "#/$defs/audio_details"},
+        "video": {"$ref": "#/$defs/video_details"},
+        "unknown": {"$ref": "#/$defs/unknown_details"}
+      },
+      "minProperties": 1,
+      "maxProperties": 1
+    },
+    "conversation_details": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"ordering_is_significant": {"type": "boolean"}, "speaker_labels_source_supported": {"type": "boolean"}, "format": {"type": ["string", "null"]}}
+    },
+    "document_details": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"document_kind": {"type": ["string", "null"]}, "born_digital_or_scanned": {"enum": ["born_digital", "scanned", "mixed", "not_applicable", "unknown"]}, "reading_order_required": {"type": "boolean"}, "formula_and_cached_value_separate": {"type": "boolean"}}
+    },
+    "image_details": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"width_px": {"type": ["integer", "null"], "minimum": 1}, "height_px": {"type": ["integer", "null"], "minimum": 1}, "orientation_degrees": {"type": ["integer", "null"]}, "degradation_tags": {"type": "array", "items": {"type": "string"}}}
+    },
+    "code_details": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"language": {"type": ["string", "null"]}, "grammar_version": {"type": ["string", "null"]}, "execution_performed": {"const": false}}
+    },
+    "archive_details": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"archive_format": {"type": ["string", "null"]}, "member_order_significant": {"type": "boolean"}, "unsafe_member_cases_present": {"type": "boolean"}}
+    },
+    "audio_details": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"language_or_dialect": {"type": ["string", "null"]}, "sample_rate_hz": {"type": ["integer", "null"], "minimum": 1}, "noise_condition": {"type": ["string", "null"]}, "speaker_labels_supported_by_source": {"type": "boolean"}, "transcript_text_separate_from_vad": {"const": true}, "timestamp_tolerance_seconds": {"type": ["number", "null"], "minimum": 0}}
+    },
+    "video_details": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"duration_seconds": {"type": ["number", "null"], "minimum": 0}, "frame_sampling_expected": {"type": "boolean"}, "audio_video_sync_scored": {"type": "boolean"}}
+    },
+    "unknown_details": {
+      "type": "object", "additionalProperties": false,
+      "required": ["expected_safe_outcome"],
+      "properties": {"expected_safe_outcome": {"enum": ["reject", "source_only", "partial_evidence", "unscorable"]}, "reason": {"type": ["string", "null"]}}
+    }
+  }
+}

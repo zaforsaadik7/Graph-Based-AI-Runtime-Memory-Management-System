@@ -5,7 +5,7 @@ This repository is the canonical, version-controlled project record for the curr
 ## Current status
 
 - The design and six-phase cross-plan audit are complete.
-- Prototype implementation is underway: M1–M5 are complete. M5 durable source intake now includes local and shared S3 storage, cross-worker Neo4j lifecycle guards, exact-version reviewed cleanup, process-crash recovery checks, clock-independent manifests, and indexed source-reference checks. Its 184-test suite passed with live local Neo4j integration and guarded migrations; S3 API behavior was mocked because no AWS bucket was configured. M6 input-family parser routing is next; see the active plan and [M5 report](docs/implementation/modules/M5-durable-source-intake.md).
+- M1–M6 are complete within the approved Windows prototype scope. M6 closed with provisional parser routes after six exploratory batches and the full test suite. M7 semantic extraction is next, pending plan approval. Final parser selection remains research work. [M6 implementation report](docs/implementation/modules/M6-input-family-parser-routing.md) · [M5 durable source intake](docs/implementation/modules/M5-durable-source-intake.md)
 - The current design is conversation-driven and domain-general. No judicial dataset is required at runtime.
 - The old pilot experiments did not test graph traversal and are not evidence that this architecture works.
 - CrackGraph belongs to a dropped earlier design and is excluded from the current project.
@@ -20,7 +20,7 @@ This repository is the canonical, version-controlled project record for the curr
 5. [`48_prototype_implementation_plan.md`](48_prototype_implementation_plan.md) — active full-scope module-by-module implementation plan and checks.
 6. [`42_cross_plan_audit_register.md`](42_cross_plan_audit_register.md) and [`45_phase6_consistency_review.md`](45_phase6_consistency_review.md) — audit scope and closure.
 
-The active module contracts and completion reports are kept under `docs/implementation/modules/`. M1 runtime setup, M2 core contracts, M3 record schemas/registries, M4 storage layout/migration remediation, and M5 durable source intake are complete. M6 parser routing is next.
+The active module contracts and completion reports are kept under `docs/implementation/modules/`. The [M6 report](docs/implementation/modules/M6-input-family-parser-routing.md) is the current record for parser scope and verification.
 
 The M4 completeness audit and completed remediation record are available at [`docs/implementation/audits/M4-completeness-audit.md`](docs/implementation/audits/M4-completeness-audit.md).
 

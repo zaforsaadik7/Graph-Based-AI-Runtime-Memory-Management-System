@@ -1,0 +1,83 @@
+{
+  "schema_version": "m6-pyav-wheel-evidence.v1",
+  "wheel": "av-19.0.2-cp312-abi3-win_amd64.whl",
+  "wheel_sha256": "3ce5a1d7b916d13c16ac58f1756f0fee4af2d53f02bc1403e18550b50d375a22",
+  "installed_payload_files": 243,
+  "installed_payload_manifest_sha256": "a147bb6a1f6bb341db8b92506bfec870e5b8b84f25daa42c368c1e489d436946",
+  "notices": {
+    "av-19.0.2.dist-info/licenses/AUTHORS.py": "a69d8ff2559cf3da0e390c7d9f5f648d9db0333a00f9d4989a330a7180cca910",
+    "av-19.0.2.dist-info/licenses/AUTHORS.rst": "2abfebe175cefe78fcb14db260a3c8972d3b52156f50dedd0bc416ac4f884a96",
+    "av-19.0.2.dist-info/licenses/LICENSE.txt": "f32ebcb6007dcc05eea369b3820e6391b0a7ef1ed763f30f1aca15dfdbacbe96"
+  },
+  "ffmpeg_libraries": {
+    "libavutil": [
+      61,
+      1,
+      102
+    ],
+    "libavcodec": [
+      63,
+      1,
+      102
+    ],
+    "libavformat": [
+      63,
+      1,
+      102
+    ],
+    "libavdevice": [
+      63,
+      1,
+      102
+    ],
+    "libavfilter": [
+      12,
+      1,
+      102
+    ],
+    "libswscale": [
+      10,
+      1,
+      102
+    ],
+    "libswresample": [
+      7,
+      1,
+      102
+    ]
+  },
+  "native_dlls": {
+    "av.libs/avcodec-63-2756d4fffb772585dcdece87427716a4.dll": "8e13fdedbeefb6a8b5d22b567122ec3c00384add569de9e589e53a86bd08422c",
+    "av.libs/avdevice-63-2b26d22512639c049532c0bc6f6c022f.dll": "43247c1bdaaec40977738037fdea7e8b779b3e93213dd529b1d25735b3099d8c",
+    "av.libs/avfilter-12-87c7677b784d3ea4ecceb3e6cae9c9f1.dll": "a9b9e84178dd73162f47a3a531c321fad955ca3a7ff04a9517db7e7c78bf9ab2",
+    "av.libs/avformat-63-e8c4f8fc30664f2b7e85dcc683bd4b0d.dll": "49759edae5286f10e4b11a442f51fb70bacde1f92b7b876038231c4d8140c506",
+    "av.libs/avutil-61-e540ec7976bbd26a4a94dc737be3001c.dll": "ff2ba1b0d884336d53f1aee7b05873c5a3bbb987d0ffc79a49b92ed77579cd19",
+    "av.libs/libSvtAv1Enc-7a2b2046575991edd70ef501ca085458.dll": "7a2b2046575991edd70ef501ca085458ebdff3bf96282350057ae1dee0afaf9f",
+    "av.libs/libdav1d-5469d6ef7baf7426269a9483c24587b7.dll": "5469d6ef7baf7426269a9483c24587b77bf6cb6a005f2bd98443a396f528e82b",
+    "av.libs/libgcc_s_seh-1-3e3b83c1f8de213bb810010a5622b180.dll": "502e8318a096f0bfb26d9f628f768bfab72853eabc1b6b262f2412263aad605b",
+    "av.libs/libiconv-2-5e7e51fe6a6e182df6c9f30f41700345.dll": "5e7e51fe6a6e182df6c9f30f4170034575acd10d2079c3f1098411d21a311619",
+    "av.libs/libopus-0-278e2dd25a2793d306204c9d966fe0de.dll": "278e2dd25a2793d306204c9d966fe0dee6b4f56659b1ea7b759897e406980d79",
+    "av.libs/libsharpyuv-90c3f670f207c806d3e44db799e78832.dll": "90c3f670f207c806d3e44db799e78832750826c47a0cf8dea907603d240f9dbe",
+    "av.libs/libstdc++-6-7ad22040206bf70776b13a24ec3f87b2.dll": "1cba2ca3b6f410fa4b03b01b479f7663493ea9903857cd753dc8dbc772f67447",
+    "av.libs/libvmaf-e1698aa5c58a07400697833b5f19b0a3.dll": "12e93e157295be651758eee56af4ed95c6a2ee5b3b91c65a83c8c6818af4c35f",
+    "av.libs/libvpl-45cd70cb42c579529a30ad6fc282c626.dll": "1a0bc607afbd8a224cc0c2db6fd5efa51245d7715ff1b659c16b47e773009115",
+    "av.libs/libvpx-1-dd81d2b55a771749d485047772201cc1.dll": "738629b026940c256dfe988a62062bdc96ae5065d13163bf7e579dc95a4634f4",
+    "av.libs/libwebp-abac96c4759f9eb9b31588c8a839816c.dll": "e253a4adb1c133a690662e46d8c41e0a3b81b0e62d0f3a5e1a1109484a020dca",
+    "av.libs/libwebpmux-0b9545d83accdb1110a7efa5d1c54007.dll": "ce17228391b86192f201da1ce9c345ff5f7a9c1eca95ab04150491c24032f74e",
+    "av.libs/libwinpthread-1-3e9f18fdf7e856e1e9fedd138e84e874.dll": "3e9f18fdf7e856e1e9fedd138e84e874542e8717272fa7fdae5d0d826e88658c",
+    "av.libs/libx264-165-0f71f37cf3f3ee0e2ecac2b06829e9ff.dll": "0f71f37cf3f3ee0e2ecac2b06829e9ff3cf2b3e237f25bb14aef6b8de14cd777",
+    "av.libs/libx265-ee9d492f3fb55d0a3b564bb1bf4f6822.dll": "efe075f1ee008c722eb71adfe00d926071836d777cc9ef23b59c9ecb9db7d57f",
+    "av.libs/swresample-7-4f9462a1fb73b949ccad2774dd941624.dll": "a8bfee136c4c4e49d95b4439b1b80136504b2783cf93638f64bd3ad7de8e0ebe",
+    "av.libs/swscale-10-9af0a10ad7003982e48548ff39e98465.dll": "f2956978470b3ed26c4f5db80b45d4c3a9188a4a8622133f73ded71504df85d6",
+    "av.libs/zlib1-4d767210e087ff082d94ef0a09ddc7f8.dll": "4d767210e087ff082d94ef0a09ddc7f8c04316c64d69d5a7b9ee802ceab407dd"
+  },
+  "observed_ffmpeg_license": "LGPL version 3 or later",
+  "observed_build_flags": [
+    "--enable-version3",
+    "--enable-libx264",
+    "--enable-libx265"
+  ],
+  "scope": "Local opt-in engineering evaluation",
+  "redistribution_status": "pending_license_review",
+  "redistribution_note": "Runtime license strings report LGPL version 3 or later. The same DLLs advertise x264 and x265 support, which upstream FFmpeg documentation associates with GPL configurations. The observed strings alone do not resolve redistribution terms for this wheel."
+}

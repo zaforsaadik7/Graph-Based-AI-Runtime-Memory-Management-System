@@ -1,0 +1,29 @@
+From: Mina Das <mina@desk.example.invalid>
+To: =?utf-8?q?No=C3=A9?= Silva <noe@desk.example.invalid>
+Cc:
+Date: Wed, 09 Dec 2026 10:05:00 +0600
+Subject: Re: Desk D-07 status
+Message-ID: <desk-02@desk.example.invalid>
+In-Reply-To: <desk-01@desk.example.invalid>
+References: <desk-01@desk.example.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="desk-reply"
+
+--desk-reply
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Correction: desk D-07 is pending verification.
+The attached CSV lists the provisional setting.
+
+On 9 December, No=C3=A9 Silva wrote:
+> Desk D-07 was marked ready.
+>> The earlier note said ready.
+
+--desk-reply
+Content-Type: text/csv; charset=utf-8
+Content-Disposition: attachment; filename*=utf-8''r%C3%A9glage.csv
+Content-Transfer-Encoding: base64
+
+Y29kZSx2YWx1ZQpELTA3LDA0Cg==
+--desk-reply--

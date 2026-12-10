@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:graph-memory-research:m6:parser-source-manifest:v1",
+  "title": "M6 Parser Reference Source Manifest",
+  "description": "Rights-aware, label-free inventory of source items used or considered for parser evaluation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "reference_dataset_id", "reference_version", "created_at", "split_seed_id", "sources"],
+  "properties": {
+    "schema_version": {"const": "m6-parser-source-manifest.v1"},
+    "reference_dataset_id": {"type": "string", "minLength": 1},
+    "reference_version": {"type": "string", "minLength": 1},
+    "created_at": {"type": "string", "format": "date-time"},
+    "split_seed_id": {"type": "string", "minLength": 1},
+    "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}},
+    "notes": {"type": "array", "items": {"type": "string"}, "default": []}
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_id", "sha256", "byte_length", "media_type", "input_family", "subtype", "lineage_group_id", "provenance", "rights_status", "split", "inclusion_status"],
+      "properties": {
+        "source_id": {"$ref": "#/$defs/id"},
+        "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+        "byte_length": {"type": "integer", "minimum": 0},
+        "media_type": {"type": "string", "minLength": 1},
+        "input_family": {"enum": ["conversation", "structured", "table", "document", "pdf", "image", "audio", "video", "code", "archive", "web_email", "unknown"]},
+        "subtype": {"type": "string", "minLength": 1},
+        "lineage_group_id": {"$ref": "#/$defs/id"},
+        "provenance": {"enum": ["synthetic", "public_dataset", "local_consent", "other_documented"]},
+        "rights_status": {"enum": ["approved", "restricted_approved", "pending", "excluded"]},
+        "rights_record_id": {"type": ["string", "null"]},
+        "split": {"enum": ["calibration", "dev", "sealed_test", "excluded"]},
+        "inclusion_status": {"enum": ["included", "pending_review", "excluded"]},
+        "source_locator_ref": {"type": ["string", "null"], "description": "Opaque approved storage identifier; no private absolute paths."},
+        "generation_recipe_id": {"type": ["string", "null"]},
+        "random_seed": {"type": ["integer", "null"]},
+        "transformation_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "notes": {"type": "array", "items": {"type": "string"}, "default": []}
+      },
+      "allOf": [
+        {"if": {"properties": {"rights_status": {"enum": ["pending", "excluded"]}}, "required": ["rights_status"]}, "then": {"properties": {"split": {"const": "excluded"}, "inclusion_status": {"const": "excluded"}}}},
+        {"if": {"properties": {"rights_status": {"const": "restricted_approved"}}, "required": ["rights_status"]}, "then": {"properties": {"source_locator_ref": {"type": "string", "minLength": 1}}}}
+      ]
+    }
+  }
+}

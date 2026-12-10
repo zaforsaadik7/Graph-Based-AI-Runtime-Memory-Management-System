@@ -1,0 +1,12 @@
+{
+  "request": {"id": "REQ-F02", "url": "https://sample.example.invalid/checks", "cursor": "C-09"},
+  "captured_at": "2026-12-09T09:00:01+06:00",
+  "response": {
+    "http_status": 200,
+    "status": "complete",
+    "body": {
+      "items": [{"item/id~": "C-09", "reading": null, "verified": false}],
+      "next_cursor": null
+    }
+  }
+}

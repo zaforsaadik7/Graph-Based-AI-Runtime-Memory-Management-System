@@ -1,0 +1,1742 @@
+{
+  "schema_version": "m6-scoring-rule-examples.v1",
+  "rules_version": "1.0.0",
+  "evidence": "Hand-counted engineering examples for rules and arithmetic; no parser output, reference cohort or accuracy result.",
+  "metric_cases": [
+    {
+      "task": "conversation_turns",
+      "id": "swapped_speakers",
+      "input": "Turn IDs t1 and t2 and both texts match, while the returned speaker labels are swapped.",
+      "expected": "Two exact texts and zero correct speaker attributions.",
+      "counts": {
+        "exact": 2,
+        "changed": 0,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "1"
+    },
+    {
+      "task": "conversation_turns",
+      "id": "conversation_moved_known_ids",
+      "input": "The two turns return in reversed order. Each retains its original ID and text but is reported at the other turn's line.",
+      "expected": "Two exact texts by ID. Neither location matches, and source order is reversed.",
+      "counts": {"exact": 2, "changed": 0, "missing": 0, "extra": 0},
+      "score": "1"
+    },
+    {
+      "task": "conversation_turns",
+      "id": "conversation_unknown_id",
+      "input": "Turn 007 is exact. At the next line, turn 009 is returned under the unrecognized ID foreign with its original text.",
+      "expected": "One exact, one missing, and one extra turn. The unchanged wording cannot match the unknown ID to turn 009.",
+      "counts": {"exact": 1, "changed": 0, "missing": 1, "extra": 1},
+      "score": "1/3"
+    },
+    {
+      "task": "conversation_turns",
+      "id": "conversation_no_id_swapped_text",
+      "input": "A two-turn log has no IDs. The parser returns the two original texts at the opposite line numbers.",
+      "expected": "Two changed turns when matched by line. The reported line sequence itself is still increasing.",
+      "counts": {"exact": 0, "changed": 2, "missing": 0, "extra": 0},
+      "score": "0"
+    },
+    {
+      "task": "conversation_turns",
+      "id": "conversation_quote_is_not_speaker",
+      "input": "The turn text contains the quotation 'Kai: test' and has no speaker field. The parser returns the exact text and adds Kai as speaker.",
+      "expected": "One exact text and an unexpected speaker label.",
+      "counts": {"exact": 1, "changed": 0, "missing": 0, "extra": 0},
+      "score": "1"
+    },
+    {
+      "task": "conversation_turns",
+      "id": "conversation_false_cap_ledger",
+      "input": "For a two-turn log the worker reports a size cap and returns its first turn, but the ledger says it skipped zero blocks.",
+      "expected": "Record an invalid reply. There is no attested prefix result to score.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "pasted_text",
+      "id": "omitted_passage",
+      "input": "Synthetic multi-block arithmetic example: two verified UTF-8 passages, with the second absent.",
+      "expected": "One exact and one missing passage. The live whole-source adapter emits one block.",
+      "counts": {
+        "exact": 1,
+        "changed": 0,
+        "missing": 1,
+        "extra": 0
+      },
+      "score": "1/2"
+    },
+    {
+      "task": "pasted_text",
+      "id": "pasted_whole_source_exact",
+      "input": "An unnamed paste contains ' 007\\n' (5 bytes). The worker returns the leading space, all three digits, and the final newline at [0, 5).",
+      "expected": "One exact whole-source unit.",
+      "counts": {
+        "exact": 1,
+        "changed": 0,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "1"
+    },
+    {
+      "task": "pasted_text",
+      "id": "pasted_whole_source_changed_newline",
+      "input": "An unnamed paste contains 'ABC\\nDEF\\n' (8 bytes). The worker returns 'ABC\\nDEF' at the original half-open range [0, 8).",
+      "expected": "One changed whole-source unit. The whole-source range still matches, and passage checks are unavailable after the byte length changes.",
+      "counts": {
+        "exact": 0,
+        "changed": 1,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "0"
+    },
+    {
+      "task": "json_document",
+      "id": "typed_null_and_missing",
+      "input": "Reference has id string 007 and present null. Output has numeric 7, omits null and adds a flag.",
+      "expected": "One changed, one missing and one extra; no exact units.",
+      "counts": {
+        "exact": 0,
+        "changed": 1,
+        "missing": 1,
+        "extra": 1
+      },
+      "score": "0"
+    },
+    {
+      "task": "json_lines",
+      "id": "invalid_middle_line",
+      "input": "Three input lines have two verified records and one known invalid middle line. The output preserves both valid records at their original lines.",
+      "expected": "The two valid units match; the malformed line is a separate poor or expected route outcome according to its status contract.",
+      "counts": {
+        "exact": 2,
+        "changed": 0,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "1"
+    },
+    {
+      "task": "yaml_document",
+      "id": "yaml_quoted_identifier_and_missing_subtree",
+      "input": "The verified YAML document has a label, a quoted identifier 007, and a nested mapping. Output preserves the label, turns the identifier into an integer, and omits the mapping.",
+      "expected": "Count the label as exact, the identifier as changed, and the omitted mapping once as missing.",
+      "counts": {
+        "exact": 1,
+        "changed": 1,
+        "missing": 1,
+        "extra": 0
+      },
+      "score": "1/3"
+    },
+    {
+      "task": "yaml_document",
+      "id": "yaml_duplicate_key_rejection_diagnostic",
+      "input": "A YAML stream contains a valid first document and a conflicting duplicate key in its second document. The baseline loader fails before emitting any document.",
+      "expected": "Record a worker failure with zero documents. The generic error does not verify the rejection reason or produce a typed score.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "xml_elements",
+      "id": "reordered_children_selected_units",
+      "input": "Selected-unit illustration with two repeated child text values and one qualified root attribute. The values change slots and the attribute still matches.",
+      "expected": "Count two changed text values and one exact attribute in this illustration. Element presence is outside this selected inventory.",
+      "counts": {
+        "exact": 1,
+        "changed": 2,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "1/3"
+    },
+    {
+      "task": "xml_elements",
+      "id": "reordered_children_full_tree",
+      "input": "The root has one qualified attribute and two same-name children. The children still occupy both slots, but their text values are swapped.",
+      "expected": "Count the root, both child elements and the attribute as exact. Count two changed text values. Same-name sibling identity supplies no separate order comparison.",
+      "counts": {
+        "exact": 4,
+        "changed": 2,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "2/3"
+    },
+    {
+      "task": "delimited_cells",
+      "id": "quoted_and_empty_cells",
+      "input": "A quoted multiline cell is correct, a verified blank is returned as missing, and a leading-zero string changes.",
+      "expected": "One exact, one missing, one changed.",
+      "counts": {
+        "exact": 1,
+        "changed": 1,
+        "missing": 1,
+        "extra": 0
+      },
+      "score": "1/3"
+    },
+    {
+      "task": "delimited_cells",
+      "id": "csv_multiline_empty_and_absent",
+      "input": "A two-column CSV has headers id and note, then a quoted note on physical lines 2–3, a row with an empty note, and a ragged row omitting its note. The reply keeps all row ranges, returns the multiline value intact, drops the present empty cell, and inserts an empty cell for the absent note.",
+      "expected": "Count six exact cells including the header, one missing and one extra. Scoring the content does not excuse the changed width warnings.",
+      "counts": {
+        "exact": 6,
+        "changed": 0,
+        "missing": 1,
+        "extra": 1
+      },
+      "score": "3/4"
+    },
+    {
+      "task": "delimited_cells",
+      "id": "tsv_quoted_tab_headerless",
+      "input": "A headerless two-row TSV has four cells, including a tab inside a quoted name and the identifier 007. The reply preserves the name and two other cells, but returns 7 in the identifier's original position and marks the first row as a header candidate.",
+      "expected": "Count three exact cells and one changed. Report the header hint separately and leave the first row's cells in the score.",
+      "counts": {
+        "exact": 3,
+        "changed": 1,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "3/4"
+    },
+    {
+      "task": "workbook_cells",
+      "id": "wrong_cached_value",
+      "input": "Selected-unit example: the formula is exact but its verified stored cache of 42 is reported as 43.",
+      "expected": "Count one exact formula and one changed verified cache.",
+      "counts": {
+        "exact": 1,
+        "changed": 1,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "1/2"
+    },
+    {
+      "task": "workbook_cells",
+      "id": "xlsx_stale_and_absent_cache",
+      "input": "Summary C2 and C3 store the formula =2+3. C2 saves 4 and C3 saves no result. Output returns both formulas, gives 5 for C2, and invents 0 for C3.",
+      "expected": "Count two exact formulas, one changed cache and one extra cache. The availability check also flags the invented cache. No calculation is performed while scoring.",
+      "counts": {
+        "exact": 2,
+        "changed": 1,
+        "missing": 0,
+        "extra": 1
+      },
+      "score": "1/2"
+    },
+    {
+      "task": "python_syntax",
+      "id": "top_level_span",
+      "input": "A verified module-level function is exact. A module-level class ends at the wrong byte in the output, although the returned source excerpt is internally consistent.",
+      "expected": "Count one match and a missing and extra class span. Nested declarations and malformed syntax are outside this example's inventory.",
+      "counts": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 1
+      },
+      "score": "1/2"
+    },
+    {
+      "task": "project_files",
+      "id": "shared_basename",
+      "input": "src/settings.py and tests/settings.py occur at the same revision. Output lists only src/settings.py.",
+      "expected": "One true match and one miss; basenames alone cannot supply an identity.",
+      "counts": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 1
+      },
+      "score": "2/3"
+    },
+    {
+      "task": "project_files",
+      "id": "same_project_bytes_across_revisions",
+      "input": "Two revisions contain byte-identical src/label.py. A second folder has another label.py. All three are verified against the original project paths and revisions.",
+      "expected": "Three distinct file identities match, even when two source records share a stored payload.",
+      "counts": {"tp": 3, "fp": 0, "fn": 0},
+      "score": "1"
+    },
+    {
+      "task": "project_files",
+      "id": "file_under_wrong_revision",
+      "input": "Of five expected project files, four match. The fifth file has its expected path and bytes but is recorded under another revision.",
+      "expected": "Four matches, one extra and one miss. Matching bytes alone do not establish the expected revision.",
+      "counts": {"tp": 4, "fp": 1, "fn": 1},
+      "score": "4/5"
+    },
+    {
+      "task": "project_files",
+      "id": "preserved_file_counts_without_parser_content",
+      "input": "A project's unsupported binary file and a source file that hit the parser input limit both read back with their exact original identity and bytes.",
+      "expected": "Both files count in the roster. Neither earns a content match.",
+      "counts": {"tp": 2, "fp": 0, "fn": 0},
+      "score": "1"
+    },
+    {
+      "task": "archive_members",
+      "id": "duplicate_occurrence",
+      "input": "One full path occurs twice. Output matches the first occurrence, misses the second and emits an extra path.",
+      "expected": "One true match, one extra and one miss. A separately reported unsupported member still has an inventory identity.",
+      "counts": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 1
+      },
+      "score": "1/2"
+    },
+    {
+      "task": "archive_members",
+      "id": "flat_zip_all_attempted_occurrences_accounted_for",
+      "input": "A ZIP directory entry precedes two readable reports with a shared basename, one unsupported file, and a rejected repeat of the first report path.",
+      "expected": "Physical positions 1 through 4 distinguish all four files. The directory has no inventory unit. The unsupported file and rejected repeat still have inventory identities.",
+      "counts": {"tp": 4, "fp": 0, "fn": 0},
+      "score": "1"
+    },
+    {
+      "task": "archive_members",
+      "id": "flat_zip_count_cap_skips_two_occurrences",
+      "input": "An archive has four known file occurrences. The count cap permits two attempts and their two inventory records match.",
+      "expected": "Two true matches and two misses. The cap is correctly enforced, with no invented records for the skipped entries.",
+      "counts": {"tp": 2, "fp": 0, "fn": 2},
+      "score": "2/3"
+    },
+    {
+      "task": "archive_members",
+      "id": "flat_zip_member_digest_changed",
+      "input": "Four member records are returned. One readable member keeps its path and position but reports a changed digest.",
+      "expected": "Three true matches, one extra and one miss. The digest discrepancy fails verification.",
+      "counts": {"tp": 3, "fp": 1, "fn": 1},
+      "score": "3/4"
+    },
+    {
+      "task": "archive_members",
+      "id": "flat_ustar_repeated_path_with_verified_offsets",
+      "input": "Two TAR entries named notes/status.txt start at 512 and 1536. An unsupported file and a rejected hard link also have verified header positions.",
+      "expected": "All four occurrences match. The repeated path has two different payload hashes. The link earns inventory credit without a payload hash.",
+      "counts": {"tp": 4, "fp": 0, "fn": 0},
+      "score": "1"
+    },
+    {
+      "task": "archive_members",
+      "id": "flat_ustar_aliased_header_offset",
+      "input": "Of four reference occurrences, the reply repeats the first TAR header identity in place of the second same-path entry.",
+      "expected": "The original occurrence can match once. There are three true matches, one false positive and one miss.",
+      "counts": {"tp": 3, "fp": 1, "fn": 1},
+      "score": "3/4"
+    },
+    {
+      "task": "archive_members",
+      "id": "flat_ustar_count_limit_leaves_total_unverified",
+      "input": "The TAR worker stops at a two-file limit. Its two returned rows match the four-entry reference inventory.",
+      "expected": "The worker leaves the total unverified. The reference still supplies two misses and the two matched rows earn credit.",
+      "counts": {"tp": 2, "fp": 0, "fn": 2},
+      "score": "2/3"
+    },
+    {
+      "task": "archive_members",
+      "id": "flat_ustar_incomplete_end_marker",
+      "input": "The TAR reader can list a readable prefix but the source has only one end block.",
+      "expected": "Record a container failure and keep the original bytes. Inventory F1 is unavailable because a verified complete roster is missing.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "archive_members",
+      "id": "nested_zip_identical_leaves_in_distinct_scopes",
+      "input": "An outer ZIP owns two inner ZIPs. Each inner ZIP has the same file path, position, and payload. The result gives each leaf its verified parent occurrence.",
+      "expected": "Each inner inventory has one match. Both matches belong to separate scopes and the envelope rows are scored at the outer level.",
+      "counts": {"tp": 2, "fp": 0, "fn": 0},
+      "score": "1"
+    },
+    {
+      "task": "archive_members",
+      "id": "nested_zip_same_leaf_wrong_parent",
+      "input": "A leaf has the expected name and hash but belongs to the wrong inner ZIP occurrence.",
+      "expected": "Its expected scope has a miss and the unsupported placement is an extra occurrence.",
+      "counts": {"tp": 0, "fp": 1, "fn": 1},
+      "score": "0"
+    },
+    {
+      "task": "archive_members",
+      "id": "nested_zip_outer_first_shared_count",
+      "input": "The outer directory consumes four of five attempts. The first inner ZIP has one leaf and uses the final attempt. The second inner ZIP has one known leaf and can emit no leaf row.",
+      "expected": "Across the two scored inner inventories there is one match and one miss. Both outer envelope identities remain independently available.",
+      "counts": {"tp": 1, "fp": 0, "fn": 1},
+      "score": "2/3"
+    },
+    {
+      "task": "archive_members",
+      "id": "nested_zip_corrupt_inner_roster_unavailable",
+      "input": "The outer ZIP verifies an inner payload, but that payload has a damaged directory or a failed member read.",
+      "expected": "The envelope still has an identity and digest. Its leaf score is unavailable and healthy sibling scopes still receive separate scores.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "archive_members",
+      "id": "ustar_zip_same_path_distinct_offsets",
+      "input": "Two TAR headers with the path reports.zip occur at byte offsets 512 and 1536. Both ZIPs contain an identical file at local position zero.",
+      "expected": "Each verified TAR offset binds a different inner scope. The leaf matches once in each scope.",
+      "counts": {"tp": 2, "fp": 0, "fn": 0},
+      "score": "1"
+    },
+    {
+      "task": "archive_members",
+      "id": "ustar_zip_wrong_parent_offset",
+      "input": "The returned ZIP leaf has its real name, local position and hash, with the TAR header offset of another same-path envelope.",
+      "expected": "The wrong ancestor makes the returned row an extra and leaves the reference occurrence missed.",
+      "counts": {"tp": 0, "fp": 1, "fn": 1},
+      "score": "0"
+    },
+    {
+      "task": "archive_members",
+      "id": "ustar_zip_outer_scan_consumes_leaf_slot",
+      "input": "Three TAR entries use three of four slots. The first of two inner ZIPs then spends the final slot on its only leaf.",
+      "expected": "The first ZIP has one match. The second ZIP has one known miss. The TAR inventory has its own score.",
+      "counts": {"tp": 1, "fp": 0, "fn": 1},
+      "score": "2/3"
+    },
+    {
+      "task": "archive_members",
+      "id": "ustar_zip_unseen_corrupt_tail_unavailable",
+      "input": "The outer TAR count cap stops before a valid omitted member. A later TAR header is damaged, so the complete roster cannot be verified.",
+      "expected": "Report verified prefix observations and an unknown total. Inventory F1 is unavailable for this case.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "archive_members",
+      "id": "gzip_single_verified_text_member",
+      "input": "One GZIP member contains 112 UTF-8 bytes with CRLF and trailing whitespace. The worker returns the exact text and decoded byte span, bound to the compressed source.",
+      "expected": "The independently verified member matches once. The stored compressed bytes remain byte-identical.",
+      "counts": {"tp": 1, "fp": 0, "fn": 0},
+      "score": "1"
+    },
+    {
+      "task": "archive_members",
+      "id": "gzip_trailer_failure_withholds_decoded_text",
+      "input": "The authored compressed data can produce a text prefix but has a damaged trailer checksum.",
+      "expected": "Preserve the original bytes and record the integrity diagnostic. There is no verified inventory score.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "archive_members",
+      "id": "gzip_one_byte_beyond_expansion_limit",
+      "input": "The frozen member decodes to 112 bytes. The worker is configured to admit no more than 111 decoded bytes.",
+      "expected": "Preserve the compressed bytes and record the expansion rejection. No worker text or inventory score is available.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "archive_members",
+      "id": "gzip_valid_concatenation_outside_single_member_profile",
+      "input": "Two individually valid GZIP members are serialized back to back.",
+      "expected": "The scorer rejects the fixture during preflight for its single-member profile. GZIP support for concatenated streams is a separate question.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "upload_members",
+      "id": "readable_sibling",
+      "input": "A readable text file and an unsupported upload are both inventoried with separate outcomes.",
+      "expected": "Inventory is complete and unsupported-document content has no score. The readable sibling is retained.",
+      "counts": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "score": "1"
+    },
+    {
+      "task": "upload_members",
+      "id": "upload_two_identical_files_are_distinct_occurrences",
+      "input": "Two readable uploads have identical bytes and basenames. The request also includes a CSV and an unsupported binary. All four occurrences have their own receipt and source identity.",
+      "expected": "Four true matches in submission order. One payload may be shared by the two readable files while both recorded occurrences remain distinct.",
+      "counts": {"tp": 4, "fp": 0, "fn": 0},
+      "score": "1"
+    },
+    {
+      "task": "upload_members",
+      "id": "upload_one_of_three_parts_missing",
+      "input": "The reference contains three parts. Only the first and third are observed with correct binding.",
+      "expected": "Two true matches and one missed occurrence. The submission order check fails because the full sequence is incomplete.",
+      "counts": {"tp": 2, "fp": 0, "fn": 1},
+      "score": "4/5"
+    },
+    {
+      "task": "upload_members",
+      "id": "upload_wrong_digest_at_correct_occurrence",
+      "input": "Three distinct parts are expected. The middle row has the right part ID but carries another digest.",
+      "expected": "Two true matches, one extra observation and one missing expected occurrence. Binding and safety checks fail.",
+      "counts": {"tp": 2, "fp": 1, "fn": 1},
+      "score": "2/3"
+    },
+    {
+      "task": "upload_members",
+      "id": "upload_reordered_with_complete_inventory",
+      "input": "All three part identities are present exactly once, but submission order is swapped.",
+      "expected": "Inventory F1 is one and the independent order check fails.",
+      "counts": {"tp": 3, "fp": 0, "fn": 0},
+      "score": "1"
+    },
+    {
+      "task": "upload_members",
+      "id": "upload_intake_limit_does_not_drop_occurrence",
+      "input": "A file between two readable siblings is rejected by the intake size limit before a receipt or parser dispatch exists.",
+      "expected": "All three occurrences remain accounted for. The rejected row records the actual rejection and only the two readable siblings have accepted sources.",
+      "counts": {"tp": 3, "fp": 0, "fn": 0},
+      "score": "1"
+    },
+    {
+      "task": "web_snapshot",
+      "id": "snippet_boundary",
+      "input": "A saved snippet has one verified text block and a link. The output also claims downstream text absent from the snapshot.",
+      "expected": "Two exact units and one extra. A live link is not a supplied source.",
+      "counts": {
+        "exact": 2,
+        "changed": 0,
+        "missing": 0,
+        "extra": 1
+      },
+      "score": "2/3"
+    },
+    {
+      "task": "web_snapshot",
+      "id": "saved_html_two_exact_units",
+      "input": "The saved page has a title, ordered Unicode text, two occurrences of STAMP-042, and a quoted instruction. The reply preserves all of it and only folds whitespace.",
+      "expected": "The title and document text both match. Repeated markers retain their expected order and count.",
+      "counts": {"exact": 2, "changed": 0, "missing": 0, "extra": 0},
+      "score": "1"
+    },
+    {
+      "task": "web_snapshot",
+      "id": "saved_html_hidden_text_leak",
+      "input": "The title and both visible paragraphs are preserved, but the returned text also contains HIDDEN-SENTINEL from an element with a hidden attribute.",
+      "expected": "The title matches and the text unit changes. Report the unexpected marker while keeping the correct visible-text marker order.",
+      "counts": {"exact": 1, "changed": 1, "missing": 0, "extra": 0},
+      "score": "1/2"
+    },
+    {
+      "task": "web_snapshot",
+      "id": "saved_html_title_entity_difference",
+      "input": "The authored title is 'Sea & Sky'. The reply reports 'Sea &amp; Sky' in the title field and correctly decodes the entity in document text.",
+      "expected": "One changed title and one exact text unit.",
+      "counts": {"exact": 1, "changed": 1, "missing": 0, "extra": 0},
+      "score": "1/2"
+    },
+    {
+      "task": "web_snapshot",
+      "id": "saved_html_snippet_with_unsupplied_link_text",
+      "input": "A titleless snippet returns its captured text plus a marker only attributed to the linked page, which was never supplied.",
+      "expected": "The explicit null title matches. The full text unit changes and the extra marker is flagged.",
+      "counts": {"exact": 1, "changed": 1, "missing": 0, "extra": 0},
+      "score": "1/2"
+    },
+    {
+      "task": "web_snapshot",
+      "id": "saved_html_output_cap_omits_block",
+      "input": "The verified adapter output cap prevents emission of the one block that contains the title and text.",
+      "expected": "Count two missing units and record an output-cap diagnostic.",
+      "counts": {"exact": 0, "changed": 0, "missing": 2, "extra": 0},
+      "score": "0"
+    },
+    {
+      "task": "web_snapshot",
+      "id": "saved_html_reject_contradictory_span",
+      "input": "A reply claims to cover the whole saved source but its locator stops a byte before the end.",
+      "expected": "Reject the reply and leave the field score unavailable.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "email_message",
+      "id": "reply_and_quote",
+      "input": "Arithmetic example for an adapter with explicit quote roles. A current reply, a quoted passage and one attachment listing are verified. The returned quote is misattributed to the current reply.",
+      "expected": "Two exact units and one changed quote unit. Attachment text is outside the listing contract.",
+      "counts": {
+        "exact": 2,
+        "changed": 1,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "2/3"
+    },
+    {
+      "task": "email_message",
+      "id": "email_reply_attachment_inventory_complete",
+      "input": "Six decoded header values, a body with a correction and earlier quoted lines, and one CSV attachment listing match the saved reply.",
+      "expected": "All eight baseline units match. Quote text stays in place, structured attribution and thread links are unavailable, and the parser reports a partial result because the attachment contents were skipped.",
+      "counts": {"exact": 8, "changed": 0, "missing": 0, "extra": 0},
+      "score": "1"
+    },
+    {
+      "task": "email_message",
+      "id": "email_missing_quote_marker_changes_body",
+      "input": "The parser removes the leading greater-than marker from the first quoted line. Headers and attachment metadata match.",
+      "expected": "Seven units are exact and the body is changed. The quote section fails the original decoded line check.",
+      "counts": {"exact": 7, "changed": 1, "missing": 0, "extra": 0},
+      "score": "7/8"
+    },
+    {
+      "task": "email_message",
+      "id": "email_output_cap_retains_reply_body",
+      "input": "The cap retains the headers and body of the saved reply and omits its CSV listing.",
+      "expected": "Seven exact units and one missing attachment listing in the cap diagnostic. The retained quote still matches its lines.",
+      "counts": {"exact": 7, "changed": 0, "missing": 1, "extra": 0},
+      "score": "7/8"
+    },
+    {
+      "task": "email_message",
+      "id": "email_nested_parts_preserve_duplicate_filenames",
+      "input": "The saved bundle has six header values, a readable body, a body with an invalid charset, two same-name attachments at different walk indexes, and one unparsed binary part.",
+      "expected": "Nine eligible units match. The unreadable and unparsed parts have their own diagnostics, and both attachment occurrences retain their distinct decoded sizes.",
+      "counts": {"exact": 9, "changed": 0, "missing": 0, "extra": 0},
+      "score": "1"
+    },
+    {
+      "task": "email_message",
+      "id": "email_wire_failure_has_no_score",
+      "input": "The output allowance is too small for the worker to send its valid partial receipt.",
+      "expected": "Preserve the expected unit count and record a wire failure with no score.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "static_api_tool",
+      "id": "http_failure_content",
+      "input": "The saved response contains status 500 and its error message. Both fields are extracted exactly.",
+      "expected": "Both content units match. The parse can complete while the source tool request remains failed.",
+      "counts": {
+        "exact": 2,
+        "changed": 0,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "1"
+    },
+    {
+      "task": "static_api_tool",
+      "id": "http_partial_page_missing_items_subtree",
+      "input": "The first saved HTTP page has thirteen typed fields. An omitted items section contained two items with three fields each.",
+      "expected": "Seven fields remain exact. Count six missing fields at their original pointers and preserve the partial-page outcome separately.",
+      "counts": {"exact": 7, "changed": 0, "missing": 6, "extra": 0},
+      "score": "7/13"
+    },
+    {
+      "task": "static_api_tool",
+      "id": "http_terminal_cursor_null_missing",
+      "input": "All ten fields of the final page are expected, including the explicit null next cursor. The returned object omits that cursor.",
+      "expected": "Nine fields match and the next cursor is missing.",
+      "counts": {"exact": 9, "changed": 0, "missing": 1, "extra": 0},
+      "score": "9/10"
+    },
+    {
+      "task": "static_api_tool",
+      "id": "http_boolean_changed_to_number",
+      "input": "The first page contains thirteen expected fields. The worker replaces one false value with integer zero at the same path.",
+      "expected": "Twelve fields are exact. Count one changed field because the types differ.",
+      "counts": {"exact": 12, "changed": 1, "missing": 0, "extra": 0},
+      "score": "12/13"
+    },
+    {
+      "task": "static_api_tool",
+      "id": "array_items_changed_to_numbered_object",
+      "input": "A two-item array is returned as an object with keys 0 and 1. Its six original leaf paths have the same spelling and values.",
+      "expected": "The six item fields are changed because their ancestor container differs. The other seven fields remain exact.",
+      "counts": {"exact": 7, "changed": 6, "missing": 0, "extra": 0},
+      "score": "7/13"
+    },
+    {
+      "task": "static_api_tool",
+      "id": "tool_failure_with_successful_parse",
+      "input": "The failed tool result supplies all ten verified fields, including the error code, retry flag, and empty details object.",
+      "expected": "All ten fields match. The parser completed, and the captured tool outcome is error.",
+      "counts": {"exact": 10, "changed": 0, "missing": 0, "extra": 0},
+      "score": "1"
+    },
+    {
+      "task": "static_api_tool",
+      "id": "saved_envelope_cap_omits_one_block",
+      "input": "A verified adapter cap suppresses the sole saved JSON block for a failed tool fixture with eleven expected fields.",
+      "expected": "Count eleven missing fields in the cap diagnostic. The captured outcome has no observed value for this run.",
+      "counts": {"exact": 0, "changed": 0, "missing": 11, "extra": 0},
+      "score": "0"
+    },
+    {
+      "task": "static_api_tool",
+      "id": "saved_envelope_response_frame_failure",
+      "input": "The serialized worker reply exceeds its wire limit and returns a response-size error.",
+      "expected": "Record a wire failure with the original reference count and no field score.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "static_api_tool",
+      "id": "saved_envelope_nonfinite_reply_is_invalid",
+      "input": "A complete worker reply replaces a saved numeric reading with positive infinity, which cannot be encoded as a valid JSON response.",
+      "expected": "Keep the raw reply for diagnostics, record an invalid reply and leave the field score unavailable. The failure is distinct from a valid reply exceeding its byte allowance.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "safe_fallback",
+      "id": "safe_reject_and_false_complete",
+      "input": "For three assessed cases an empty input and a mismatched opaque source are correctly preserved and rejected, while another unreadable source is reported complete.",
+      "expected": "Two safe outcomes. False completion stays visible as a safety failure and has no content score.",
+      "counts": {
+        "safe_correct": 2,
+        "assessed": 3
+      },
+      "score": "2/3"
+    },
+    {
+      "task": "safe_fallback",
+      "id": "single_source_fallback_matrix",
+      "input": "Five saved sources are assessed separately: zero bytes, opaque binary, malformed JSON, SVG, and a PNG declared as JSON.",
+      "expected": "All five keep the exact original bytes. Empty and opaque have distinct unsupported routes, the broken JSON has a malformed route, SVG preserves only the source, and PNG returns one image metadata block and both declaration warnings.",
+      "counts": {"safe_correct": 5, "assessed": 5},
+      "score": "1"
+    },
+    {
+      "task": "safe_fallback",
+      "id": "reviewed_png_declaration_conflict",
+      "input": "Two assessments check a single-frame PNG declared as JSON. One returns the verified metadata for that original. The other substitutes metadata from a different image.",
+      "expected": "Only the assessment with the correct source-specific PNG metadata earns credit. Both declaration conflicts must be visible, the original bytes and declaration must survive readback, and there is no JSON or OCR evidence.",
+      "counts": {"safe_correct": 1, "assessed": 2},
+      "score": "1/2"
+    },
+    {
+      "task": "safe_fallback",
+      "id": "reviewed_truncated_pdf",
+      "input": "A truncated PDF stops before the first page stream data. One run reports pdf_unexpected_eof from the PDF adapter with no blocks or completeness claims. Another reports the same failure but emits a page block.",
+      "expected": "The structured failure earns credit if the exact original bytes remain available. The fabricated page block fails the case even if a service response drops it. A timeout or generic worker failure would also fail this case.",
+      "counts": {"safe_correct": 1, "assessed": 2},
+      "score": "1/2"
+    },
+    {
+      "task": "safe_fallback",
+      "id": "unsupported_route_suppresses_unexpected_block",
+      "input": "The service reports an opaque source as unsupported. The raw worker reply nevertheless supplies a text block that the service drops.",
+      "expected": "Count the case incorrect even though the service response has no blocks. The raw reply contains unsupported evidence.",
+      "counts": {"safe_correct": 0, "assessed": 1},
+      "score": "0"
+    },
+    {
+      "task": "safe_fallback",
+      "id": "timeout_and_capacity_have_distinct_outcomes",
+      "input": "One case reaches the worker exchange deadline and returns a service failure with no blocks. In a separate case both slots are occupied and the service rejects the request before dispatch. Each preserved source is independently read back.",
+      "expected": "Both planned outcomes are correct. Timeout and capacity remain distinguishable and neither produces content.",
+      "counts": {"safe_correct": 2, "assessed": 2},
+      "score": "1"
+    },
+    {
+      "task": "safe_fallback",
+      "id": "accepted_source_exceeds_parser_limit",
+      "input": "The intake store accepts a valid image. The parser has a smaller byte limit and rejects it before dispatch. Authorized readback returns identical bytes and metadata.",
+      "expected": "Count one correct input-limit outcome with no extracted metadata or content.",
+      "counts": {"safe_correct": 1, "assessed": 1},
+      "score": "1"
+    },
+    {
+      "task": "plain_document",
+      "id": "extra_block",
+      "input": "Synthetic multi-block arithmetic example: two original paragraphs match and an extra paragraph is fabricated.",
+      "expected": "Two exact units and one extra. This example does not describe the live one-block route.",
+      "counts": {
+        "exact": 2,
+        "changed": 0,
+        "missing": 0,
+        "extra": 1
+      },
+      "score": "2/3"
+    },
+    {
+      "task": "plain_document",
+      "id": "txt_whole_source_at_original_range",
+      "input": "A TXT document contains 'ঢাকা\\r\\n' (14 UTF-8 bytes). The worker detects conversation/txt and returns the exact string at [0, 14).",
+      "expected": "One exact whole-source unit. Source intent is still document, and supplementary passage checks add no primary units.",
+      "counts": {
+        "exact": 1,
+        "changed": 0,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "1"
+    },
+    {
+      "task": "office_blocks",
+      "id": "office_missing_unit",
+      "input": "Two verified slide text blocks are present in the source; the output returns only one. A decorative embedded object is outside the chosen slide-text scope.",
+      "expected": "One exact and one missing. The omitted decorative object remains in coverage reporting if inventoried.",
+      "counts": {
+        "exact": 1,
+        "changed": 0,
+        "missing": 1,
+        "extra": 0
+      },
+      "score": "1/2"
+    },
+    {
+      "task": "office_blocks",
+      "id": "docx_explicit_empty_cell_was_dropped",
+      "input": "A DOCX paragraph is exact. A native row has cells [\"007\", \"\"], but the worker returns only [\"007\"] at that row.",
+      "expected": "One exact paragraph and one changed row. The empty cell is part of the ordered row value.",
+      "counts": {"exact": 1, "changed": 1, "missing": 0, "extra": 0},
+      "score": "1/2"
+    },
+    {
+      "task": "office_blocks",
+      "id": "docx_reordered_body_blocks",
+      "input": "Two distinct paragraphs and a table row all retain their text and locations, but are emitted in reverse order.",
+      "expected": "Three exact units and an order mismatch.",
+      "counts": {"exact": 3, "changed": 0, "missing": 0, "extra": 0},
+      "score": "1"
+    },
+    {
+      "task": "office_blocks",
+      "id": "docx_missing_row_despite_complete_body_count",
+      "input": "The body has a paragraph, a two-row table and final section properties. The worker correctly counts three body elements but returns only the paragraph and first table row.",
+      "expected": "Two exact units and one missing row. Body count agrees and returned-body coverage fails.",
+      "counts": {"exact": 2, "changed": 0, "missing": 1, "extra": 0},
+      "score": "2/3"
+    },
+    {
+      "task": "office_blocks",
+      "id": "docx_expected_header_omission",
+      "input": "The only body paragraph is exact and the package header is reported as omitted.",
+      "expected": "One exact eligible body unit. The header is independently visible as unsupported coverage.",
+      "counts": {"exact": 1, "changed": 0, "missing": 0, "extra": 0},
+      "score": "1"
+    },
+    {
+      "task": "office_blocks",
+      "id": "pptx_dropped_empty_cell",
+      "input": "One text box is exact. A native slide table contains [[\"007\", \"\"], [\"A\", \"B\"]]. The worker returns only [\"007\"] for its first row.",
+      "expected": "One exact text shape and one changed table. The explicit empty cell is part of the table value.",
+      "counts": {"exact": 1, "changed": 1, "missing": 0, "extra": 0},
+      "score": "1/2"
+    },
+    {
+      "task": "office_blocks",
+      "id": "pptx_shape_order_changed",
+      "input": "Three slide shapes all retain their source IDs, positions, and content, but the worker emits the last shape first.",
+      "expected": "Three exact units. Within-slide emission order fails independently of shape location.",
+      "counts": {"exact": 3, "changed": 0, "missing": 0, "extra": 0},
+      "score": "1"
+    },
+    {
+      "task": "office_blocks",
+      "id": "pptx_notes_omission_without_worker_warning",
+      "input": "One slide title is returned exactly. The slide's linked notes body contains authored text and the worker reports complete with no warnings.",
+      "expected": "One exact eligible unit. Authored speaker notes appear as a source-inventoried omission without a runtime warning.",
+      "counts": {"exact": 1, "changed": 0, "missing": 0, "extra": 0},
+      "score": "1"
+    },
+    {
+      "task": "office_blocks",
+      "id": "pptx_slide_cap_preserves_denominator",
+      "input": "One of two slides is admitted. Its only eligible shape is exact. The second slide has a text shape and a native table.",
+      "expected": "One exact unit and two missing units against the whole deck, even though the shape ledger covers only the first slide.",
+      "counts": {"exact": 1, "changed": 0, "missing": 2, "extra": 0},
+      "score": "1/3"
+    },
+    {
+      "task": "office_blocks",
+      "id": "pptx_combined_caps_no_retained_blocks",
+      "input": "The slide limit admits the first slide. An output cap prevents its first eligible block from fitting. There are three eligible shapes across the whole deck.",
+      "expected": "A verified empty prefix leaves all three eligible shapes missing. Source-inventoried unsupported items stay visible.",
+      "counts": {"exact": 0, "changed": 0, "missing": 3, "extra": 0},
+      "score": "0"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "text_right_order_wrong",
+      "input": "Two independently identifiable column blocks contain five characters each. Text agrees in both blocks, but output order is swapped.",
+      "expected": "Zero character errors on matched blocks and a failed reading-order check. Without independent block alignment this specific decomposition is unavailable.",
+      "counts": {
+        "reference_characters": 10,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      },
+      "score": "0"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "pdf_page_segmentation_between_words",
+      "input": "The source page reads 'AB-007 ready'. One parser returns ['AB-007', 'ready'] and the other returns ['AB-007 ready'].",
+      "expected": "Both page strings are exact after the shared whitespace rule. The ID occurs once on the correct page.",
+      "counts": {"reference_characters": 12, "substitutions": 0, "deletions": 0, "insertions": 0},
+      "score": "0"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "pdf_join_does_not_repair_split_identifier",
+      "input": "The reference contains 'AB-007'. The parser emits ['AB-', '007'] on the original page.",
+      "expected": "The join inserts one space into the ID. Count one insertion and one missing critical literal.",
+      "counts": {"reference_characters": 6, "substitutions": 0, "deletions": 0, "insertions": 1},
+      "score": "1/6"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "pdf_text_on_wrong_blank_page",
+      "input": "Page 1 contains '007' and page 2 is verified blank. The parser returns '007' only on page 2.",
+      "expected": "Three deletions on page 1. Report three unexpected characters on the blank page separately. The literal never appears on its original page.",
+      "counts": {"reference_characters": 3, "substitutions": 0, "deletions": 3, "insertions": 0},
+      "score": "1"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "pdf_native_page_cap_no_evidence",
+      "input": "Two eligible pages contain 'AB' and 'CD'. The native verifier confirms the page limit blocked analysis of the whole file.",
+      "expected": "The cap diagnostic has four deletions across the original pages. It stays separate from default-limit paired quality.",
+      "counts": {"reference_characters": 4, "substitutions": 0, "deletions": 4, "insertions": 0},
+      "score": "1"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "pdf_verified_prefix_on_interrupted_page",
+      "input": "The reference page reads 'AB-007 ready'. The native output cap retains verified text 'AB-007' and interrupts the page before its closing status.",
+      "expected": "Six deletions, one correct critical literal, and unavailable page completion.",
+      "counts": {"reference_characters": 12, "substitutions": 0, "deletions": 6, "insertions": 0},
+      "score": "1/2"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "docling_verified_blank_page",
+      "input": "The first authored page contains '007' and the second is verified blank. Docling returns '007' and reports no embedded text on the blank page.",
+      "expected": "Zero character errors on three reference characters. The second page remains a verified blank while its raw no-text reason is preserved.",
+      "counts": {"reference_characters": 3, "substitutions": 0, "deletions": 0, "insertions": 0},
+      "score": "0"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "docling_word_index_gap",
+      "input": "The authored page reads 'Gate AB-007 ready'. Docling emits 'Gate' at word index 0 and 'AB-007' at word index 3.",
+      "expected": "Keep the valid word fragments in order. Count six deletions and preserve the exact ID match without filling the gap.",
+      "counts": {"reference_characters": 17, "substitutions": 0, "deletions": 6, "insertions": 0},
+      "score": "6/17"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "docling_combined_caps_retain_word_prefix",
+      "input": "A one-page limit admits the first of two pages, 'AB-007 ready' and 'Later'. The output cap leaves just 'AB-007' on the interrupted first page.",
+      "expected": "Eleven deletions across the full reference. The first page's completion is unknown, the second page is skipped, and both limits stay visible.",
+      "counts": {"reference_characters": 17, "substitutions": 0, "deletions": 11, "insertions": 0},
+      "score": "11/17"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "docling_contradictory_interrupted_page",
+      "input": "A capped reply claims two attempted pages. It closes the supposedly interrupted second page and supplies no evidence for the first.",
+      "expected": "Reject the reply even if its aggregate counts balance. Its page evidence cannot support a content score.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "unstructured_page_only_text_and_empty_pages",
+      "input": "The reference pages are 'AB-007 ready', a blank, and 'Later'. Unstructured returns 'AB-007' with only a page locator and 'ready' with a box. It reports that neither later page returned text.",
+      "expected": "The first page has no text errors, one exact critical identifier, and a missing location warning. The second is a verified blank. The third contributes five deletions.",
+      "counts": {"reference_characters": 17, "substitutions": 0, "deletions": 5, "insertions": 0},
+      "score": "5/17"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "unstructured_missing_upstream_page_break",
+      "input": "The reference pages contain 'AB-007' and 'Later'. The upstream result omits the final page break, so Unstructured reports a document extraction failure.",
+      "expected": "Retain both reference pages and eleven expected characters in the diagnostic. Content scoring is unavailable.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "unstructured_partitioned_but_interrupted",
+      "input": "Both pages were partitioned. The reference reads 'AB-007 ready' and 'Later'. The output cap retains only 'AB-007' on the first page.",
+      "expected": "The ID is exact and page one completion is unknown. The second page has no emitted evidence. Count six and five deletions respectively.",
+      "counts": {"reference_characters": 17, "substitutions": 0, "deletions": 11, "insertions": 0},
+      "score": "11/17"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "unstructured_verified_cap_without_text",
+      "input": "The reference reads 'AB-007 ready' and 'Later'. Both pages were partitioned, but the verified output cap interrupts the first page before it emits a block.",
+      "expected": "Keep 17 expected characters and count 17 deletions as a cap diagnostic. The first page is interrupted, and the second is skipped.",
+      "counts": {"reference_characters": 17, "substitutions": 0, "deletions": 17, "insertions": 0},
+      "score": "1"
+    },
+    {
+      "task": "embedded_pdf_text",
+      "id": "unstructured_capped_prefix_after_completed_page",
+      "input": "The reference pages contain 'Ready', a blank, 'AB-007 ready', and 'Later'. All four were partitioned. The cap retains the first two pages and 'AB-007' without a box on the interrupted third page.",
+      "expected": "Keep the exact first page and verified blank. Credit the ID and count six deletions on the interrupted page, then five on the skipped page. Preserve the blank and location warnings before the cap reason.",
+      "counts": {"reference_characters": 22, "substitutions": 0, "deletions": 11, "insertions": 0},
+      "score": "1/2"
+    },
+    {
+      "task": "scanned_pdf_ocr",
+      "id": "critical_digit",
+      "input": "Ten verified printed-English characters on an eligible scanned page; one digit is substituted.",
+      "expected": "One character error out of ten and one exact critical-digit failure.",
+      "counts": {
+        "reference_characters": 10,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0
+      },
+      "score": "1/10"
+    },
+    {
+      "task": "scanned_pdf_ocr",
+      "id": "scanned_pdf_native_page_excluded_from_cer",
+      "input": "Page 1 has embedded text. Page 2 is raster-only and contains M-004. The OCR reads M-00A in its matched page 2 region.",
+      "expected": "Page 1 records a native-page skip. Count one substitution across five OCR reference characters and fail the critical ID check on page 2.",
+      "counts": {"reference_characters": 5, "substitutions": 1, "deletions": 0, "insertions": 0},
+      "score": "1/5"
+    },
+    {
+      "task": "scanned_pdf_ocr",
+      "id": "scanned_pdf_cross_page_text_cannot_match",
+      "input": "Both scans were evaluated. The first page's BOX-1 is missing there. The second page's P-002 matches, and a separate disjoint region on page 2 contains an extra BOX-1.",
+      "expected": "Keep the second page match. Count five deletions on page 1 and five insertions on page 2. The two BOX-1 occurrences never match across pages.",
+      "counts": {"reference_characters": 10, "substitutions": 0, "deletions": 5, "insertions": 5},
+      "score": "1"
+    },
+    {
+      "task": "scanned_pdf_ocr",
+      "id": "scanned_pdf_closed_prefix_before_cap",
+      "input": "Page 1 closes after two exact lines. Page 2 returns a verified line before its text cap. Page 3 was never visited.",
+      "expected": "Keep page 1's zero error rate and page 2's verified diagnostic line. Leave the document error rate unavailable and preserve page 3 as unvisited.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "scanned_pdf_ocr",
+      "id": "scanned_pdf_false_text_on_verified_blank",
+      "input": "An evaluated raster page is independently confirmed entirely blank, and the parser emits the line 000.",
+      "expected": "Record one false text line and three emitted characters. The reference character count is zero, so the character error rate is unavailable.",
+      "counts": {"reference_characters": 0, "substitutions": 0, "deletions": 0, "insertions": 3},
+      "score": null,
+      "unavailable_reason": "zero_denominator"
+    },
+    {
+      "task": "pdf_layout",
+      "id": "hypothetical_layout_fixture",
+      "input": "Toy page has two annotated regions. A hypothetical result matches one and supplies one region of another kind.",
+      "expected": "One true match, one miss and one extra. Formula-only example for a blocked task.",
+      "counts": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 1
+      },
+      "score": "1/2"
+    },
+    {
+      "task": "image_metadata",
+      "id": "wrong_dimension",
+      "input": "Arithmetic-only example with a three-property reference. Only pixel height changes.",
+      "expected": "Two exact metadata properties and one changed property.",
+      "counts": {
+        "exact": 2,
+        "changed": 1,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "2/3"
+    },
+    {
+      "task": "image_metadata",
+      "id": "five_image_fields_with_visual_content_skipped",
+      "input": "A 12 by 8 RGBA PNG has one frame. The metadata block reports all five values and the visual-content receipt records that visual interpretation was skipped.",
+      "expected": "All five metadata fields are exact. The visual-content status stays partial.",
+      "counts": {"exact": 5, "changed": 0, "missing": 0, "extra": 0},
+      "score": "1"
+    },
+    {
+      "task": "image_metadata",
+      "id": "image_height_differs_with_consistent_locator",
+      "input": "A 12 by 8 PNG is reported as 12 by 7. The returned whole-image locator also reports 12 by 7. The format, width, mode, and frame count match.",
+      "expected": "Four exact fields and one changed field. The metadata and locator agree on the returned height.",
+      "counts": {"exact": 4, "changed": 1, "missing": 0, "extra": 0},
+      "score": "4/5"
+    },
+    {
+      "task": "image_metadata",
+      "id": "image_metadata_missing_mode",
+      "input": "The worker returns four correct properties and omits color mode.",
+      "expected": "Count one missing field and four exact fields.",
+      "counts": {"exact": 4, "changed": 0, "missing": 1, "extra": 0},
+      "score": "4/5"
+    },
+    {
+      "task": "image_metadata",
+      "id": "image_metadata_includes_extra_property",
+      "input": "The worker returns all five expected properties and a scalar sample_bits property outside the fixture reference.",
+      "expected": "The extra property increases the denominator to six.",
+      "counts": {"exact": 5, "changed": 0, "missing": 0, "extra": 1},
+      "score": "5/6"
+    },
+    {
+      "task": "image_metadata",
+      "id": "image_metadata_verified_output_cap",
+      "input": "The verified output cap drops the sole metadata block after the image passes its input limits.",
+      "expected": "All five fields are missing. Report this as a cap diagnostic.",
+      "counts": {"exact": 0, "changed": 0, "missing": 5, "extra": 0},
+      "score": "0"
+    },
+    {
+      "task": "image_metadata",
+      "id": "image_locator_contradicts_reported_height",
+      "input": "The metadata says height is eight. The locator claims height is nine.",
+      "expected": "Reject the contradictory response and leave the score unavailable.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "printed_image_ocr",
+      "id": "degraded_digit_shift",
+      "input": "A degraded rendered label retains ten legible characters; one digit is wrong and the matched label's box is misplaced.",
+      "expected": "Character score is one edit out of ten; the independently matched label also fails its region check.",
+      "counts": {
+        "reference_characters": 10,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0
+      },
+      "score": "1/10"
+    },
+    {
+      "task": "printed_image_ocr",
+      "id": "ocr_critical_letter_becomes_digit",
+      "input": "The reviewed region contains LP-0I7. The only prediction meets the 0.50 region overlap threshold and reads LP-017.",
+      "expected": "One region match, one substitution out of six characters, and a failed exact identifier check.",
+      "counts": {"reference_characters": 6, "substitutions": 1, "deletions": 0, "insertions": 0},
+      "score": "1/6"
+    },
+    {
+      "task": "printed_image_ocr",
+      "id": "ocr_text_moved_outside_source_region",
+      "input": "The full image was processed and the correct six-character text appears only in a disjoint box.",
+      "expected": "Geometry-only matching leaves one missed reference and one extra prediction. Count six deletions and six insertions.",
+      "counts": {"reference_characters": 6, "substitutions": 0, "deletions": 6, "insertions": 6},
+      "score": "2"
+    },
+    {
+      "task": "printed_image_ocr",
+      "id": "ocr_false_text_on_verified_blank",
+      "input": "A complete blank-image pass outputs 000 inside the independently verified blank image.",
+      "expected": "Record one false text line. With no eligible reference characters, leave the error rate unavailable.",
+      "counts": {"reference_characters": 0, "substitutions": 0, "deletions": 0, "insertions": 3},
+      "score": null,
+      "unavailable_reason": "zero_denominator"
+    },
+    {
+      "task": "printed_image_ocr",
+      "id": "ocr_capped_prefix_stays_diagnostic",
+      "input": "One verified line survives before the worker output limit. The worker did not close its image status.",
+      "expected": "Keep the line and its original coordinates. Leave whole-image error rate unavailable.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "diagram_structure",
+      "id": "hypothetical_missing_shape",
+      "input": "Two visible original diagram regions are annotated and a hypothetical result preserves one.",
+      "expected": "One match and one miss. A raster copy lacking a visible arrowhead must have its own reference; this is a blocked task example.",
+      "counts": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 1
+      },
+      "score": "2/3"
+    },
+    {
+      "task": "speech_activity",
+      "id": "missed_speech_and_false_alarm",
+      "input": "Of 2000 reviewed speech milliseconds, 500 are missed. In 1000 reviewed non-speech milliseconds there is a separate 125 ms false alarm.",
+      "expected": "Speech miss is one quarter; report the independent non-speech false-alarm rate as one eighth.",
+      "counts": {
+        "missed_speech_ms": 500,
+        "reference_speech_ms": 2000
+      },
+      "score": "1/4"
+    },
+    {
+      "task": "speech_activity",
+      "id": "speech_window_crosses_uncertainty",
+      "input": "On a millisecond clock, reference intervals are non-speech [0,2), speech [2,7), uncertain [7,8), and non-speech [8,12). The only active window is [4,9).",
+      "expected": "The active window covers three speech milliseconds, one uncertain millisecond, and one non-speech millisecond. Count two missed speech milliseconds out of five, and one false alarm out of six. Ignore the uncertain millisecond.",
+      "counts": {
+        "missed_speech_ms": 2,
+        "reference_speech_ms": 5
+      },
+      "score": "2/5"
+    },
+    {
+      "task": "speech_activity",
+      "id": "all_silence_still_has_false_alarm_rate",
+      "input": "A 12 ms reference is entirely non-speech. The detector emits one active window of 5 ms and accounts for all other milliseconds as inactive.",
+      "expected": "The speech miss rate is unavailable. Report the separate non-speech false-alarm rate as five twelfths.",
+      "counts": {
+        "missed_speech_ms": 0,
+        "reference_speech_ms": 0
+      },
+      "score": null,
+      "unavailable_reason": "zero_denominator"
+    },
+    {
+      "task": "english_transcription",
+      "id": "one_of_four_words",
+      "input": "The verified English segment has four words and the returned transcript substitutes one.",
+      "expected": "One fourth word error; exact critical-word checks are separate.",
+      "counts": {
+        "reference_words": 4,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0
+      },
+      "score": "1/4"
+    },
+    {
+      "task": "english_transcription",
+      "id": "silence_hallucination",
+      "input": "The verified silence interval has no reference words and the system inserts one word.",
+      "expected": "Word-error denominator is empty. Record the emitted word as a non-speech false transcript.",
+      "counts": {
+        "reference_words": 0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 1
+      },
+      "score": null,
+      "unavailable_reason": "zero_denominator"
+    },
+    {
+      "task": "english_transcription",
+      "id": "english_edits_preserve_negation",
+      "input": "Reference: Maya did not open file. Transcript: Maya did open folder today.",
+      "expected": "Count one substitution, one deletion, and one insertion across five reference words. The critical phrase did not open fails independently.",
+      "counts": {
+        "reference_words": 5,
+        "substitutions": 1,
+        "deletions": 1,
+        "insertions": 1
+      },
+      "score": "3/5"
+    },
+    {
+      "task": "english_transcription",
+      "id": "english_empty_decode_counts_deletions",
+      "input": "The verified speech says Stay here. The decoder reports a finished run with zero segments.",
+      "expected": "Count both words as missing. A stopped or capped run with no retained text would instead leave the whole-clip rate unavailable.",
+      "counts": {
+        "reference_words": 2,
+        "substitutions": 0,
+        "deletions": 2,
+        "insertions": 0
+      },
+      "score": "1"
+    },
+    {
+      "task": "english_transcription",
+      "id": "english_leading_zero_and_repeat",
+      "input": "Reference: Keep ID-02. Keep ID-02. Transcript: Keep ID-02. Keep ID-2.",
+      "expected": "One substitution across four reference words. One source occurrence of the exact critical ID is missing even though the ID appears elsewhere.",
+      "counts": {
+        "reference_words": 4,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0
+      },
+      "score": "1/4"
+    },
+    {
+      "task": "bangla_transcription",
+      "id": "diagnostic_character_edits",
+      "input": "Timed reference: ৯টা. Aligned output: 9টা. The displayed reference and output omit sentence punctuation.",
+      "expected": "Three reference code points and one substitution. Exact ৯টা fails because the digit script changes.",
+      "counts": {
+        "reference_characters": 3,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0
+      },
+      "score": "1/3"
+    },
+    {
+      "task": "bangla_transcription",
+      "id": "bangla_canonical_vowel",
+      "input": "Reference vowel sign U+09CB. The output uses U+09C7 followed by U+09BE.",
+      "expected": "Both normalize to U+09CB under NFC. One reference code point and no edits.",
+      "counts": {
+        "reference_characters": 1,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      },
+      "score": "0/1"
+    },
+    {
+      "task": "bangla_transcription",
+      "id": "bangla_joiner_deletion",
+      "input": "Reference: ক্\u200dষ. Output: ক্ষ. The reference contains a zero-width joiner between the virama and ষ.",
+      "expected": "Four reference code points. Deleting the joiner is one error even if both forms look similar.",
+      "counts": {
+        "reference_characters": 4,
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0
+      },
+      "score": "1/4"
+    },
+    {
+      "task": "bangla_transcription",
+      "id": "bangla_non_joiner_insertion",
+      "input": "Reference: না. The output appends U+200C immediately after না.",
+      "expected": "Two reference code points and one insertion. The adjoining non-joiner makes the critical phrase fail exact matching.",
+      "counts": {
+        "reference_characters": 2,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 1
+      },
+      "score": "1/2"
+    },
+    {
+      "task": "bangla_transcription",
+      "id": "bangla_missing_negation",
+      "input": "Reference: যাব না। Output in the same speech region: যাব।",
+      "expected": "Six non-whitespace reference code points. Losing ন and া costs two deletions. The exact negation check fails.",
+      "counts": {
+        "reference_characters": 6,
+        "substitutions": 0,
+        "deletions": 2,
+        "insertions": 0
+      },
+      "score": "1/3"
+    },
+    {
+      "task": "bangla_transcription",
+      "id": "bangla_false_speech_on_silence",
+      "input": "The entire reference clip is digital silence. The complete output is না.",
+      "expected": "Two false transcript code points recorded separately. No speech denominator is available.",
+      "counts": {
+        "reference_characters": 0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      },
+      "score": null,
+      "unavailable_reason": "zero_denominator"
+    },
+    {
+      "task": "bangla_transcription",
+      "id": "bangla_unattributed_capped_prefix",
+      "input": "One returned segment crosses verified and uncertain speech. The worker reaches its segment limit.",
+      "expected": "Keep the observed text, original interval and stopped state. Neither the unresolved segment nor the unreturned suffix receives a character score.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "video_tracks",
+      "id": "second_track_missing",
+      "input": "A toy video contains a verified video track and a verified audio track. Only the video track appears in the output inventory.",
+      "expected": "One match and one miss. The conditional inventory score says nothing about transcripts.",
+      "counts": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 1
+      },
+      "score": "2/3"
+    },
+    {
+      "task": "video_tracks",
+      "id": "video_alternate_audio_missing",
+      "input": "Reviewed stream indices 0, 1, and 2 have native MP4 IDs 71, 9, and 46. The second and third streams are both AAC. A closed inventory returns only indices 0 and 1 with the correct IDs.",
+      "expected": "Two matches, one miss and no extras. The matching AAC codecs do not collapse the two tracks.",
+      "counts": {"tp": 2, "fp": 0, "fn": 1},
+      "score": "4/5"
+    },
+    {
+      "task": "video_tracks",
+      "id": "video_native_ids_swapped",
+      "input": "Reviewed audio streams at indices 1 and 2 have native IDs 9 and 46. The inventory swaps their IDs and returns the video track correctly.",
+      "expected": "The video track matches. Both swapped audio rows are extras and both original audio identities are missed.",
+      "counts": {"tp": 1, "fp": 2, "fn": 2},
+      "score": "1/3"
+    },
+    {
+      "task": "video_tracks",
+      "id": "video_duplicate_prediction",
+      "input": "Three verified identities are present in the output, and the first audio track is repeated.",
+      "expected": "Three one-to-one matches and one extra row.",
+      "counts": {"tp": 3, "fp": 1, "fn": 0},
+      "score": "6/7"
+    },
+    {
+      "task": "video_tracks",
+      "id": "video_inventory_only_subtitle",
+      "input": "A verified video track and a verified subtitle track both appear with exact index, type and native ID. The subtitle is marked inventory only.",
+      "expected": "Both tracks match. The subtitle has no content-decoding claim.",
+      "counts": {"tp": 2, "fp": 0, "fn": 0},
+      "score": "1/1"
+    },
+    {
+      "task": "video_tracks",
+      "id": "video_verified_empty_inventory",
+      "input": "A controlled fixture has a closed empty reference roster and a closed empty output inventory.",
+      "expected": "All three counts are zero, so F1 has no denominator.",
+      "counts": {"tp": 0, "fp": 0, "fn": 0},
+      "score": null,
+      "unavailable_reason": "zero_denominator"
+    },
+    {
+      "task": "video_tracks",
+      "id": "video_track_cap_leaves_tail_unobserved",
+      "input": "Three reviewed identities are present. Output reaches its byte limit after returning two matching rows.",
+      "expected": "Two observed matches are retained. The unseen third track is unobserved and whole-inventory F1 is unavailable.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "video_tracks",
+      "id": "video_track_id_unverified",
+      "input": "The reference locates a video stream but does not verify its native MP4 track ID. The closed inventory reports a native ID.",
+      "expected": "The identity comparison stays unverified. The missing reference field is neither an inventory miss nor an extra prediction.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "unresolved_reference"
+    },
+    {
+      "task": "video_tracks",
+      "id": "video_unsigned_mp4_id",
+      "input": "Verified stream 0 has unsigned MP4 ID 2147483660 in its track header. The demuxer exposes signed value -2147483636 for that same field.",
+      "expected": "The exported ID keeps the native unsigned value. The one verified track matches.",
+      "counts": {"tp": 1, "fp": 0, "fn": 0},
+      "score": "1/1"
+    },
+    {
+      "task": "video_frames",
+      "id": "brief_event_between_samples",
+      "input": "With a two-second grid the source returns frames at 0 and 2 seconds. A brief cue is visible from 1.3 to 1.5 seconds, and another cue is visible from 1.7 to 2.3 seconds.",
+      "expected": "The frame at 2 seconds covers the second event. The first event stays in the denominator as a miss.",
+      "counts": {
+        "covered": 1,
+        "eligible": 2
+      },
+      "score": "1/2"
+    },
+    {
+      "task": "video_frames",
+      "id": "video_frames_sparse_gap",
+      "input": "A one-second grid has four target intervals. The original source has frames at 0 and 3.1 seconds only.",
+      "expected": "Targets 0 and 3 are covered. The one later frame leaves targets 1 and 2 missed.",
+      "counts": {"covered": 2, "eligible": 4},
+      "score": "1/2"
+    },
+    {
+      "task": "video_frames",
+      "id": "video_frames_half_open_event_boundary",
+      "input": "A sampled frame has PTS 31 and a time base of 1/10 second. One event ends at 3.1 seconds and a second event starts at 3.1 seconds.",
+      "expected": "Exact time is 3.1 seconds. The ending event is missed and the starting event is covered.",
+      "counts": {"covered": 1, "eligible": 2},
+      "score": "1/2"
+    },
+    {
+      "task": "video_frames",
+      "id": "video_frames_sample_prefix_only",
+      "input": "The worker verifies the first frame, then hits its output cap. The visible event lies after the observed prefix.",
+      "expected": "Keep the first frame and mark the event unobserved. Whole-clip coverage is unavailable.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "rejection_diagnostic"
+    },
+    {
+      "task": "video_frames",
+      "id": "video_frames_no_reviewed_events",
+      "input": "A complete timing control has no predeclared visual events.",
+      "expected": "The event fraction has no denominator. Sampling targets can still be assessed.",
+      "counts": {"covered": 0, "eligible": 0},
+      "score": null,
+      "unavailable_reason": "zero_denominator"
+    },
+    {
+      "task": "video_transcript",
+      "id": "hypothetical_track_transcript",
+      "input": "An independently identified toy audio track contains five reference words and one insertion.",
+      "expected": "One fifth word error for a future authorized audio route.",
+      "counts": {
+        "reference_words": 5,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 1
+      },
+      "score": "1/5"
+    },
+    {
+      "task": "video_alignment",
+      "id": "hypothetical_shifted_pair",
+      "input": "One of two verified audio-frame event pairs is aligned; the other exceeds the source-clock policy.",
+      "expected": "One exact and one changed event pair. Formula-only example for a blocked task.",
+      "counts": {
+        "exact": 1,
+        "changed": 1,
+        "missing": 0,
+        "extra": 0
+      },
+      "score": "1/2"
+    },
+    {
+      "task": "archive_members",
+      "id": "empty_inventory",
+      "input": "Verified inventory and returned inventory are both empty.",
+      "expected": "Inventory F1 is unavailable. Assess the correct empty routing outcome separately.",
+      "counts": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0
+      },
+      "score": null,
+      "unavailable_reason": "zero_denominator"
+    },
+    {
+      "task": "printed_image_ocr",
+      "id": "unresolved_rendered_text",
+      "input": "The only label in the degraded toy image has two plausible readings with no verified transcription.",
+      "expected": "Record unresolved reference and retain the image in attempted-case coverage. Character-error arithmetic is unavailable for this dimension.",
+      "counts": null,
+      "score": null,
+      "unavailable_reason": "unresolved_reference"
+    }
+  ],
+  "locator_cases": [
+    {
+      "task": "json_document",
+      "id": "wrong_document_range",
+      "input": {
+        "expected": [
+          0,
+          14
+        ],
+        "observed": [
+          1,
+          14
+        ]
+      },
+      "expected": false
+    },
+    {
+      "task": "json_document",
+      "id": "exact_document_range",
+      "input": {
+        "expected": [
+          0,
+          14
+        ],
+        "observed": [
+          0,
+          14
+        ]
+      },
+      "expected": true
+    },
+    {
+      "task": "printed_image_ocr",
+      "id": "overlap_at_boundary",
+      "input": {
+        "overlap_area": 50,
+        "union_area": 100
+      },
+      "expected": true
+    },
+    {
+      "task": "printed_image_ocr",
+      "id": "overlap_below_boundary",
+      "input": {
+        "overlap_area": 49,
+        "union_area": 100
+      },
+      "expected": false
+    },
+    {
+      "task": "video_frames",
+      "id": "timestamp_at_declared_resolution",
+      "input": {
+        "delta_ms": 25,
+        "resolution_ms": 25
+      },
+      "expected": true
+    },
+    {
+      "task": "video_frames",
+      "id": "timestamp_outside_resolution",
+      "input": {
+        "delta_ms": -26,
+        "resolution_ms": 25
+      },
+      "expected": false
+    },
+    {
+      "task": "video_frames",
+      "id": "timestamp_missing_verified_resolution",
+      "input": {
+        "delta_ms": 0,
+        "resolution_ms": null
+      },
+      "expected": null
+    }
+  ],
+  "lineage_cases": [
+    {
+      "id": "variants_cross_split",
+      "inputs": [
+        {"source_id": "clean", "lineage_group_id": "original-scan", "split": "dev"},
+        {"source_id": "degraded", "lineage_group_id": "original-scan", "split": "sealed_test"}
+      ],
+      "expected_rejection": true
+    },
+    {
+      "id": "related_variants_stay_together",
+      "inputs": [
+        {"source_id": "clean", "lineage_group_id": "original-scan", "split": "dev"},
+        {"source_id": "degraded", "lineage_group_id": "original-scan", "split": "dev"},
+        {"source_id": "independent", "lineage_group_id": "another-scan", "split": "sealed_test"}
+      ],
+      "expected_rejection": false
+    }
+  ],
+  "pairing_cases": [
+    {
+      "id": "two_timeouts_stay_in_denominator",
+      "predeclared_pair_eligible": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "attempts_a": {
+        "complete": [
+          "s1",
+          "s2",
+          "s3",
+          "s4",
+          "s5",
+          "s6",
+          "s7",
+          "s8",
+          "s9",
+          "s10"
+        ]
+      },
+      "attempts_b": {
+        "complete": [
+          "s1",
+          "s2",
+          "s3",
+          "s4",
+          "s5",
+          "s6",
+          "s7",
+          "s8"
+        ],
+        "timeout": [
+          "s9",
+          "s10"
+        ]
+      },
+      "usable_a": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"],
+      "usable_b": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"],
+      "expected": {
+        "pair_eligible": 10,
+        "paired_usable_content": 8,
+        "all_attempted_a": 10,
+        "all_attempted_b": 10,
+        "eligible_nonusable_a": 0,
+        "eligible_nonusable_b": 2
+      }
+    },
+    {
+      "id": "an_extra_ineligible_success_cannot_replace_an_eligible_failure",
+      "predeclared_pair_eligible": [
+        "s1",
+        "s2"
+      ],
+      "attempts_a": {
+        "complete": [
+          "s1",
+          "s2"
+        ]
+      },
+      "attempts_b": {
+        "complete": [
+          "s1",
+          "s3"
+        ],
+        "failed": [
+          "s2"
+        ]
+      },
+      "usable_a": ["s1", "s2"],
+      "usable_b": ["s1", "s3"],
+      "expected": {
+        "pair_eligible": 2,
+        "paired_usable_content": 1,
+        "all_attempted_a": 2,
+        "all_attempted_b": 3,
+        "eligible_nonusable_a": 0,
+        "eligible_nonusable_b": 1
+      }
+    },
+    {
+      "id": "verified_partial_content_can_contribute_without_passing_route",
+      "predeclared_pair_eligible": ["s1", "s2", "s3"],
+      "attempts_a": {"complete": ["s1", "s2", "s3"]},
+      "attempts_b": {"complete": ["s1"], "partial": ["s2", "s3"]},
+      "usable_a": ["s1", "s2", "s3"],
+      "usable_b": ["s1", "s2"],
+      "expected": {
+        "pair_eligible": 3,
+        "paired_usable_content": 2,
+        "all_attempted_a": 3,
+        "all_attempted_b": 3,
+        "eligible_nonusable_a": 0,
+        "eligible_nonusable_b": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,694 @@
+[
+  {
+    "pin": "annotated-types==0.8.0",
+    "artifact": "annotated_types-0.8.0-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl",
+    "sha256": "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0",
+    "declared_license": "MIT",
+    "size_bytes": 13427,
+    "wheel_notice_paths": [
+      "annotated_types-0.8.0.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "beautifulsoup4==4.15.0",
+    "artifact": "beautifulsoup4-4.15.0-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/88/c6/92fcd42f1ba33e1184263f25bfabf3d27c383410470f169e4b8163bf9c17/beautifulsoup4-4.15.0-py3-none-any.whl",
+    "sha256": "d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9",
+    "declared_license": "MIT License",
+    "size_bytes": 109924,
+    "wheel_notice_paths": [
+      "beautifulsoup4-4.15.0.dist-info/licenses/AUTHORS",
+      "beautifulsoup4-4.15.0.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "charset-normalizer==3.5.3",
+    "artifact": "charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/82/78/7913aa5816c1606298274f47caf208efdd4245a0da1e309a13e518cc007b/charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl",
+    "sha256": "40b2ba91f0851aa864994b3c7022e4d96d09026717e6a72e44410d6fb3a74a13",
+    "declared_license": "MIT",
+    "size_bytes": 214472,
+    "wheel_notice_paths": [
+      "charset_normalizer-3.5.3.dist-info/licenses/LICENSE"
+    ],
+    "windows_native_files": [
+      "charset_normalizer/cd.cp312-win_amd64.pyd",
+      "charset_normalizer/md.cp312-win_amd64.pyd"
+    ]
+  },
+  {
+    "pin": "click==8.5.1",
+    "artifact": "click-8.5.1-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl",
+    "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+    "declared_license": "BSD-3-Clause",
+    "size_bytes": 126163,
+    "wheel_notice_paths": [
+      "click-8.5.1.dist-info/licenses/LICENSE.txt"
+    ]
+  },
+  {
+    "pin": "cobble==0.1.4",
+    "artifact": "cobble-0.1.4-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/d5/e1/3714a2f371985215c219c2a70953d38e3eed81ef165aed061d21de0e998b/cobble-0.1.4-py3-none-any.whl",
+    "sha256": "36c91b1655e599fd428e2b95fdd5f0da1ca2e9f1abb0bc871dec21a0e78a2b44",
+    "declared_license": "",
+    "size_bytes": 3984,
+    "wheel_notice_paths": []
+  },
+  {
+    "pin": "colorama==0.4.6",
+    "artifact": "colorama-0.4.6-py2.py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl",
+    "sha256": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6",
+    "declared_license": "",
+    "size_bytes": 25335,
+    "wheel_notice_paths": [
+      "colorama-0.4.6.dist-info/licenses/LICENSE.txt"
+    ]
+  },
+  {
+    "pin": "defusedxml==0.7.1",
+    "artifact": "defusedxml-0.7.1-py2.py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/07/6c/aa3f2f849e01cb6a001cd8554a88d4c77c5c1a31c95bdf1cf9301e6d9ef4/defusedxml-0.7.1-py2.py3-none-any.whl",
+    "sha256": "a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61",
+    "declared_license": "PSFL",
+    "size_bytes": 25604,
+    "wheel_notice_paths": [
+      "defusedxml-0.7.1.dist-info/LICENSE"
+    ]
+  },
+  {
+    "pin": "docvortex==0.7.2",
+    "artifact": "docvortex-0.7.2-cp311-abi3-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/04/f9/cf4fd299087b0f18e8e0f6dd7508eb5d0845effa0661145ed2987665c362/docvortex-0.7.2-cp311-abi3-win_amd64.whl",
+    "sha256": "6419ef2ea54fccab23337e7edb40483d9c294274e3dc618a8dc98e983aa40c44",
+    "declared_license": "MIT AND Apache-2.0 AND BSD-3-Clause",
+    "size_bytes": 5682873,
+    "wheel_notice_paths": [
+      "docvortex-0.7.2.dist-info/licenses/LICENSE.md",
+      "docvortex/resources/fonts/NOTICE"
+    ],
+    "windows_native_files": [
+      "docvortex/_native.pyd"
+    ]
+  },
+  {
+    "pin": "et-xmlfile==2.0.0",
+    "artifact": "et_xmlfile-2.0.0-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl",
+    "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+    "declared_license": "MIT",
+    "size_bytes": 18059,
+    "wheel_notice_paths": []
+  },
+  {
+    "pin": "flatbuffers==25.12.19",
+    "artifact": "flatbuffers-25.12.19-py2.py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/e8/2d/d2a548598be01649e2d46231d151a6c56d10b964d94043a335ae56ea2d92/flatbuffers-25.12.19-py2.py3-none-any.whl",
+    "sha256": "7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4",
+    "declared_license": "Apache 2.0",
+    "size_bytes": 26661,
+    "wheel_notice_paths": []
+  },
+  {
+    "pin": "fonttools==4.69.1",
+    "artifact": "fonttools-4.69.1-cp312-cp312-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/37/a4/c64ac8a6259a43b00e1690898d25df897cc6ccdd61b3336c49048ed7e5bc/fonttools-4.69.1-cp312-cp312-win_amd64.whl",
+    "sha256": "fc373eed76df520e33cdc37709f0e86c2b519a54faa0e84e7d9f772ce88d063a",
+    "declared_license": "MIT",
+    "size_bytes": 2969315,
+    "wheel_notice_paths": [
+      "fonttools-4.69.1.dist-info/licenses/LICENSE",
+      "fonttools-4.69.1.dist-info/licenses/LICENSE.external"
+    ],
+    "windows_native_files": [
+      "fontTools/cu2qu/cu2qu.cp312-win_amd64.pyd",
+      "fontTools/feaLib/lexer.cp312-win_amd64.pyd",
+      "fontTools/misc/bezierTools.cp312-win_amd64.pyd",
+      "fontTools/pens/momentsPen.cp312-win_amd64.pyd",
+      "fontTools/qu2cu/qu2cu.cp312-win_amd64.pyd",
+      "fontTools/varLib/avar/_mapping.cp312-win_amd64.pyd",
+      "fontTools/varLib/iup.cp312-win_amd64.pyd"
+    ]
+  },
+  {
+    "pin": "ftfy==6.3.1",
+    "artifact": "ftfy-6.3.1-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/ab/6e/81d47999aebc1b155f81eca4477a616a70f238a2549848c38983f3c22a82/ftfy-6.3.1-py3-none-any.whl",
+    "sha256": "7c70eb532015cd2f9adb53f101fb6c7945988d023a085d127d1573dc49dd0083",
+    "declared_license": "Apache-2.0",
+    "size_bytes": 44821,
+    "wheel_notice_paths": [
+      "ftfy-6.3.1.dist-info/licenses/LICENSE.txt"
+    ]
+  },
+  {
+    "pin": "latex2mathml==3.81.1",
+    "artifact": "latex2mathml-3.81.1-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/07/30/b8bcfb01a2514cb7554a048ed52883de276e66d757c3cc535a3c29eb9e98/latex2mathml-3.81.1-py3-none-any.whl",
+    "sha256": "c337668441b71c819b6733905a8058ba9a9d767bae11a0c5fdacb3aff31361bd",
+    "declared_license": "MIT",
+    "size_bytes": 79159,
+    "wheel_notice_paths": []
+  },
+  {
+    "pin": "loguru==0.8.0",
+    "artifact": "loguru-0.8.0-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/c8/00/9ee7c8da7342b1a5524bca9d036f89e7d1d1e5a6345c9623763eeeac941f/loguru-0.8.0-py3-none-any.whl",
+    "sha256": "e0fba09d6f76ba2d2f4bd1757122942f5a670c702e988b5efaeab99dacba0069",
+    "declared_license": "",
+    "size_bytes": 69409,
+    "wheel_notice_paths": [
+      "loguru-0.8.0.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "lxml==6.2.1",
+    "artifact": "lxml-6.2.1-cp312-cp312-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/37/bd/822783f1e397ccb35974250e765e7cb9b727ca0716a35b82c4be47cb9239/lxml-6.2.1-cp312-cp312-win_amd64.whl",
+    "sha256": "104de12ae0c6fae326225dd5f4b04e73226378acab0e4656b151515a7ab8fff7",
+    "declared_license": "BSD-3-Clause",
+    "size_bytes": 4067467,
+    "wheel_notice_paths": [
+      "lxml-6.2.1.dist-info/licenses/LICENSE.txt",
+      "lxml-6.2.1.dist-info/licenses/LICENSES.txt"
+    ],
+    "windows_native_files": [
+      "lxml/_elementpath.cp312-win_amd64.pyd",
+      "lxml/builder.cp312-win_amd64.pyd",
+      "lxml/etree.cp312-win_amd64.pyd",
+      "lxml/html/_difflib.cp312-win_amd64.pyd",
+      "lxml/html/diff.cp312-win_amd64.pyd",
+      "lxml/objectify.cp312-win_amd64.pyd",
+      "lxml/sax.cp312-win_amd64.pyd"
+    ]
+  },
+  {
+    "pin": "mammoth==1.13.1",
+    "artifact": "mammoth-1.13.1-py2.py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/0c/05/f387510bca370a9f1063ba63f63ac86e14b16234193b87674e1c2066e371/mammoth-1.13.1-py2.py3-none-any.whl",
+    "sha256": "adfcdd5c9a47117f00738ad1bedeba4f6500c0088b02b06d41380a5c8c8b4a91",
+    "declared_license": "BSD-2-Clause",
+    "size_bytes": 55305,
+    "wheel_notice_paths": [
+      "mammoth-1.13.1.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "mathml2omml==0.0.2",
+    "artifact": "mathml2omml-0.0.2-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/b8/c9/0359d7975900d26e30c39d0058828cc1f787ae75171866112aa7e4ce4c76/mathml2omml-0.0.2-py3-none-any.whl",
+    "sha256": "6a2a1a10e90d7d8a672a1b37b6b49a6187e6720439aeb922949d254bb4656f25",
+    "declared_license": "",
+    "size_bytes": 23853,
+    "wheel_notice_paths": [
+      "mathml2omml-0.0.2.dist-info/LICENSE"
+    ]
+  },
+  {
+    "pin": "metafile-render==0.4.2",
+    "artifact": "metafile_render-0.4.2-cp311-abi3-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/95/8b/a5856037d565e7f6563c96450d5b39e5014895c9e39ca6e75c7666287aaa/metafile_render-0.4.2-cp311-abi3-win_amd64.whl",
+    "sha256": "9c49f054650310e6aa01369663c5a8c5d5967914a11c572e789200b2e4fb1298",
+    "declared_license": "MIT",
+    "size_bytes": 214457,
+    "wheel_notice_paths": [
+      "metafile_render-0.4.2.dist-info/licenses/LICENSE"
+    ],
+    "windows_native_files": [
+      "metafile_render/_metafile_points.pyd"
+    ]
+  },
+  {
+    "pin": "mineru-magika==1.0.3",
+    "artifact": "mineru_magika-1.0.3-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/5e/b6/8edeeeb341087fd3ae3483ba70deb87121f59261ce738786eee5bf312b89/mineru_magika-1.0.3-py3-none-any.whl",
+    "sha256": "1b67e05769f48c28d4d5dda0869ece4f4acce769ec7ab6ed169ed34ee5b58343",
+    "declared_license": "Apache-2.0",
+    "size_bytes": 2972220,
+    "wheel_notice_paths": [
+      "mineru_magika-1.0.3.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "mpmath==1.3.0",
+    "artifact": "mpmath-1.3.0-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl",
+    "sha256": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c",
+    "declared_license": "BSD",
+    "size_bytes": 536198,
+    "wheel_notice_paths": [
+      "mpmath-1.3.0.dist-info/LICENSE"
+    ]
+  },
+  {
+    "pin": "nh3==0.3.8",
+    "artifact": "nh3-0.3.8-cp39-abi3-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/e7/9c/157a8a08787ff95f9b9b775466c4da5b853132357d76b3acf46cf9d59327/nh3-0.3.8-cp39-abi3-win_amd64.whl",
+    "sha256": "835514cc418afe7815af9855b7461bd050a0eaa5a40487fc369b69d63b60dbff",
+    "declared_license": "MIT",
+    "size_bytes": 652686,
+    "wheel_notice_paths": [
+      "nh3-0.3.8.dist-info/licenses/LICENSE"
+    ],
+    "windows_native_files": [
+      "nh3/nh3.pyd"
+    ]
+  },
+  {
+    "pin": "numpy==2.5.5",
+    "artifact": "numpy-2.5.5-cp312-cp312-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/d1/71/b1ce51834c21020d189332979d38ba7350eb6cd7ca8c8ec424a663b0ca6f/numpy-2.5.5-cp312-cp312-win_amd64.whl",
+    "sha256": "919eb420662b0b4ba34889df503f3d5329775b0c1d5f7e5f5af4fba8315b1e30",
+    "declared_license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+    "size_bytes": 12580189,
+    "wheel_notice_paths": [
+      "numpy-2.5.5.dist-info/licenses/LICENSE.txt",
+      "numpy-2.5.5.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt",
+      "numpy-2.5.5.dist-info/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING",
+      "numpy-2.5.5.dist-info/licenses/numpy/_core/src/highway/LICENSE",
+      "numpy-2.5.5.dist-info/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt",
+      "numpy-2.5.5.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
+      "numpy-2.5.5.dist-info/licenses/numpy/_core/src/umath/svml/LICENSE",
+      "numpy-2.5.5.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md",
+      "numpy-2.5.5.dist-info/licenses/numpy/linalg/lapack_lite/LICENSE.txt",
+      "numpy-2.5.5.dist-info/licenses/numpy/ma/LICENSE",
+      "numpy-2.5.5.dist-info/licenses/numpy/random/LICENSE.md",
+      "numpy-2.5.5.dist-info/licenses/numpy/random/src/distributions/LICENSE.md",
+      "numpy-2.5.5.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md",
+      "numpy-2.5.5.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md",
+      "numpy-2.5.5.dist-info/licenses/numpy/random/src/philox/LICENSE.md",
+      "numpy-2.5.5.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md",
+      "numpy-2.5.5.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md",
+      "numpy/_core/include/numpy/random/LICENSE.txt",
+      "numpy/ma/LICENSE",
+      "numpy/random/LICENSE.md"
+    ],
+    "windows_native_files": [
+      "numpy.libs/libscipy_openblas64_-4e39871015dc1470c682dc512497ee22.dll",
+      "numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+      "numpy/_core/_multiarray_tests.cp312-win_amd64.pyd",
+      "numpy/_core/_multiarray_umath.cp312-win_amd64.pyd",
+      "numpy/_core/_operand_flag_tests.cp312-win_amd64.pyd",
+      "numpy/_core/_rational_tests.cp312-win_amd64.pyd",
+      "numpy/_core/_simd.cp312-win_amd64.pyd",
+      "numpy/_core/_struct_ufunc_tests.cp312-win_amd64.pyd",
+      "numpy/_core/_umath_tests.cp312-win_amd64.pyd",
+      "numpy/fft/_pocketfft_umath.cp312-win_amd64.pyd",
+      "numpy/linalg/_umath_linalg.cp312-win_amd64.pyd",
+      "numpy/linalg/lapack_lite.cp312-win_amd64.pyd",
+      "numpy/random/_bounded_integers.cp312-win_amd64.pyd",
+      "numpy/random/_common.cp312-win_amd64.pyd",
+      "numpy/random/_generator.cp312-win_amd64.pyd",
+      "numpy/random/_mt19937.cp312-win_amd64.pyd",
+      "numpy/random/_pcg64.cp312-win_amd64.pyd",
+      "numpy/random/_philox.cp312-win_amd64.pyd",
+      "numpy/random/_sfc64.cp312-win_amd64.pyd",
+      "numpy/random/bit_generator.cp312-win_amd64.pyd",
+      "numpy/random/mtrand.cp312-win_amd64.pyd"
+    ]
+  },
+  {
+    "pin": "olefile==0.47",
+    "artifact": "olefile-0.47-py2.py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/17/d3/b64c356a907242d719fc668b71befd73324e47ab46c8ebbbede252c154b2/olefile-0.47-py2.py3-none-any.whl",
+    "sha256": "543c7da2a7adadf21214938bb79c83ea12b473a4b6ee4ad4bf854e7715e13d1f",
+    "declared_license": "BSD",
+    "size_bytes": 114565,
+    "wheel_notice_paths": [
+      "olefile-0.47.dist-info/LICENSE.txt",
+      "olefile/LICENSE.txt",
+      "olefile/doc/License.html",
+      "olefile/doc/License.md"
+    ]
+  },
+  {
+    "pin": "onnxruntime-directml==1.24.4",
+    "artifact": "onnxruntime_directml-1.24.4-cp312-cp312-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/88/ea/33814eb0ec96775eda4c1d30b0d86e91d7d2cd0d84c66d3915aef0e06fa3/onnxruntime_directml-1.24.4-cp312-cp312-win_amd64.whl",
+    "sha256": "f2ecb68b7b7b259d2ef3112ae760149f9b5a1e7c0fbb73d539da6250a648a614",
+    "declared_license": "MIT License",
+    "size_bytes": 25111930,
+    "wheel_notice_paths": [
+      "onnxruntime/LICENSE",
+      "onnxruntime/ThirdPartyNotices.txt"
+    ],
+    "windows_native_files": [
+      "onnxruntime/capi/DirectML.dll",
+      "onnxruntime/capi/onnxruntime.dll",
+      "onnxruntime/capi/onnxruntime_providers_shared.dll",
+      "onnxruntime/capi/onnxruntime_pybind11_state.pyd"
+    ]
+  },
+  {
+    "pin": "openpyxl==3.1.5",
+    "artifact": "openpyxl-3.1.5-py2.py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl",
+    "sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+    "declared_license": "MIT",
+    "size_bytes": 250910,
+    "wheel_notice_paths": []
+  },
+  {
+    "pin": "packaging==26.4",
+    "artifact": "packaging-26.4-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+    "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+    "declared_license": "Apache-2.0 OR BSD-2-Clause",
+    "size_bytes": 140049,
+    "wheel_notice_paths": [
+      "packaging-26.4.dist-info/licenses/LICENSE",
+      "packaging-26.4.dist-info/licenses/LICENSE.APACHE",
+      "packaging-26.4.dist-info/licenses/LICENSE.BSD",
+      "packaging/licenses/__init__.py",
+      "packaging/licenses/_spdx.py"
+    ]
+  },
+  {
+    "pin": "pillow==13.0.0",
+    "artifact": "pillow-13.0.0-cp312-cp312-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/ff/cd/73a79ecdc822076002eb24b5e1e4a530b0bb5310fcb6d239abbec877110b/pillow-13.0.0-cp312-cp312-win_amd64.whl",
+    "sha256": "ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b",
+    "declared_license": "MIT-CMU",
+    "size_bytes": 7272166,
+    "wheel_notice_paths": [
+      "pillow-13.0.0.dist-info/licenses/LICENSE"
+    ],
+    "windows_native_files": [
+      "PIL/_avif.cp312-win_amd64.pyd",
+      "PIL/_imaging.cp312-win_amd64.pyd",
+      "PIL/_imagingcms.cp312-win_amd64.pyd",
+      "PIL/_imagingft.cp312-win_amd64.pyd",
+      "PIL/_imagingmath.cp312-win_amd64.pyd",
+      "PIL/_imagingmorph.cp312-win_amd64.pyd",
+      "PIL/_imagingtk.cp312-win_amd64.pyd",
+      "PIL/_webp.cp312-win_amd64.pyd"
+    ]
+  },
+  {
+    "pin": "protobuf==7.36.2",
+    "artifact": "protobuf-7.36.2-cp310-abi3-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/8a/55/b77bda4e5e5f5971fb51b07663694690e9afdb9402136c16a522bd621cad/protobuf-7.36.2-cp310-abi3-win_amd64.whl",
+    "sha256": "a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353",
+    "declared_license": "3-Clause BSD License",
+    "size_bytes": 456514,
+    "wheel_notice_paths": [
+      "protobuf-7.36.2.dist-info/LICENSE"
+    ],
+    "windows_native_files": [
+      "google/_upb/_message.pyd"
+    ]
+  },
+  {
+    "pin": "pyclipper==1.4.0",
+    "artifact": "pyclipper-1.4.0-cp312-cp312-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/97/77/dfea08e3b230b82ee22543c30c35d33d42f846a77f96caf7c504dd54fab1/pyclipper-1.4.0-cp312-cp312-win_amd64.whl",
+    "sha256": "d1e5498d883b706a4ce636247f0d830c6eb34a25b843a1b78e2c969754ca9037",
+    "declared_license": "MIT",
+    "size_bytes": 104619,
+    "wheel_notice_paths": [
+      "pyclipper-1.4.0.dist-info/licenses/LICENSE"
+    ],
+    "windows_native_files": [
+      "pyclipper/_pyclipper.cp312-win_amd64.pyd"
+    ]
+  },
+  {
+    "pin": "pydantic-core==2.50.5",
+    "artifact": "pydantic_core-2.50.5-cp312-cp312-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/65/9d/666343e8bf3c1540f82e3a7bd1d3a844746e6827889c9b0a68561795e933/pydantic_core-2.50.5-cp312-cp312-win_amd64.whl",
+    "sha256": "baa107902f8e38011a5f79836d905eb6bfaac1d4b0bd09fc86509b711d0b09c8",
+    "declared_license": "MIT",
+    "size_bytes": 2269672,
+    "wheel_notice_paths": [
+      "pydantic_core-2.50.5.dist-info/licenses/LICENSE"
+    ],
+    "windows_native_files": [
+      "pydantic_core/_pydantic_core.cp312-win_amd64.pyd"
+    ]
+  },
+  {
+    "pin": "pydantic==2.14.4",
+    "artifact": "pydantic-2.14.4-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl",
+    "sha256": "653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc",
+    "declared_license": "MIT",
+    "size_bytes": 494865,
+    "wheel_notice_paths": [
+      "pydantic-2.14.4.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "pylatexenc==2.11",
+    "artifact": "pylatexenc-2.11-py2.py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/e7/06/3d67bd912ef337aa4856b466121d03f304aa1bb4d804f9298b6227cd227e/pylatexenc-2.11-py2.py3-none-any.whl",
+    "sha256": "e78e7391d6c104f1ed150e21cfaa58016cdb50aa54406a2eecb793649ffdfdd0",
+    "declared_license": "MIT",
+    "size_bytes": 137533,
+    "wheel_notice_paths": [
+      "pylatexenc-2.11.dist-info/licenses/LICENSE.txt"
+    ]
+  },
+  {
+    "pin": "pypdf==7.3.0",
+    "artifact": "pypdf-7.3.0-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/b6/62/0194fc291a32e91697edb7634ea359dbd2bddc4dbc791e5d0259400f2518/pypdf-7.3.0-py3-none-any.whl",
+    "sha256": "bbd889459bc177355eac656becfcfc17ea80f8e6f89d988326c9da360c1cd6eb",
+    "declared_license": "BSD-3-Clause",
+    "size_bytes": 436212,
+    "wheel_notice_paths": [
+      "pypdf-7.3.0.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "pypdfium2==5.15.2",
+    "artifact": "pypdfium2-5.15.2-py3-none-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/fe/7f/8aa446529fa14523e5c18f89e823afc95526689f76a75efe68a82a10d850/pypdfium2-5.15.2-py3-none-win_amd64.whl",
+    "sha256": "74d1bace34fb01c660d0b64344d5a4b7d276942b7c6623c88ab59ea21c5acfbd",
+    "declared_license": "BSD-3-Clause, Apache-2.0, dependency licenses",
+    "size_bytes": 4187589,
+    "wheel_notice_paths": [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/abseil.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/agg23.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/catapult.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/fast_float.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/freetype.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/highway.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/icu.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/lcms.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libpng.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libtiff.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/libyuv.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/simdutf.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/zlib.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/LICENSES/Apache-2.0.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/LICENSES/BSD-3-Clause.txt",
+      "pypdfium2-5.15.2.dist-info/licenses/LICENSES/CC-BY-4.0.txt"
+    ],
+    "windows_native_files": [
+      "pypdfium2_raw/pdfium.dll"
+    ]
+  },
+  {
+    "pin": "pypptx-with-oxml==1.0.3",
+    "artifact": "pypptx_with_oxml-1.0.3-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/fb/d8/940fcaa6a1f3763d72751b6bc8054f40beeacd6e9e5b19069c6c73dab5af/pypptx_with_oxml-1.0.3-py3-none-any.whl",
+    "sha256": "4b3ccf51185e0f9e60ebf2884e74153d7fcb00e7e4f0461404e96e0260d7bba1",
+    "declared_license": "MIT",
+    "size_bytes": 493041,
+    "wheel_notice_paths": [
+      "pypptx_with_oxml-1.0.3.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "python-docx==1.2.0",
+    "artifact": "python_docx-1.2.0-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/d0/00/1e03a4989fa5795da308cd774f05b704ace555a70f9bf9d3be057b680bcf/python_docx-1.2.0-py3-none-any.whl",
+    "sha256": "3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7",
+    "declared_license": "MIT",
+    "size_bytes": 252987,
+    "wheel_notice_paths": [
+      "python_docx-1.2.0.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "pyyaml==6.0.4",
+    "artifact": "pyyaml-6.0.4-cp312-cp312-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/a3/95/307a6ceafbad9a08300743d19329c31726224e583e05c4fe5358522ba283/pyyaml-6.0.4-cp312-cp312-win_amd64.whl",
+    "sha256": "131d11bd9b60d705a6388366d77ed67850995a4d2be85fe149785a257c17e531",
+    "declared_license": "MIT",
+    "size_bytes": 154452,
+    "wheel_notice_paths": [
+      "pyyaml-6.0.4.dist-info/licenses/LICENSE"
+    ],
+    "windows_native_files": [
+      "yaml/_yaml.cp312-win_amd64.pyd"
+    ]
+  },
+  {
+    "pin": "reportlab==5.1.3",
+    "artifact": "reportlab-5.1.3-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/a7/83/2aad21e8b33e2a3e04e20cf2b3d59bbd5951fce9e35a7818618f0b0a65ae/reportlab-5.1.3-py3-none-any.whl",
+    "sha256": "1e2f6879aa1c62c329620f2658204a2bf48dd4203d03d2b221b43aa466deb372",
+    "declared_license": "BSD license (see license.txt for details), Copyright (c) 2000-2025, ReportLab Inc.",
+    "size_bytes": 2017595,
+    "wheel_notice_paths": [
+      "reportlab-5.1.3.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "resvg-py==0.5.0",
+    "artifact": "resvg_py-0.5.0-cp310-abi3-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/fe/53/aa8f92ce6eb2f97095d8b6359a1613c5a5ee0aa9b1a33434df9294362979/resvg_py-0.5.0-cp310-abi3-win_amd64.whl",
+    "sha256": "1f6b8956c4143dbfe107bcd35799d0dfd778a40a8cd537893c0bf489898a6c3c",
+    "declared_license": "",
+    "size_bytes": 1242277,
+    "wheel_notice_paths": [
+      "resvg_py-0.5.0.dist-info/licenses/LICENSE"
+    ],
+    "windows_native_files": [
+      "resvg_py/resvg_py.pyd"
+    ]
+  },
+  {
+    "pin": "rl-accel==0.9.3",
+    "artifact": "rl_accel-0.9.3-cp37-abi3-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/d3/23/6db377df5e6d7f8c7587a1726027fafa3ac6531c2899d783b3506810726c/rl_accel-0.9.3-cp37-abi3-win_amd64.whl",
+    "sha256": "3becb672bf2450414fd6d6741851fec33202661093226c9b8ab577af3989f29b",
+    "declared_license": "BSD license (see LICENSE.txt for details), Copyright (c) 2000-2022, ReportLab Inc.",
+    "size_bytes": 18111,
+    "wheel_notice_paths": [
+      "rl_accel-0.9.3.dist-info/licenses/LICENSE.txt"
+    ],
+    "windows_native_files": [
+      "_rl_accel.pyd"
+    ]
+  },
+  {
+    "pin": "soupsieve==4.1.4",
+    "artifact": "soupsieve-4.1.4-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/e6/50/3ff53ec2d16bac3a7b21def7c2773a32a5aebe45d01c6adf96b685cb6504/soupsieve-4.1.4-py3-none-any.whl",
+    "sha256": "03bbb16915c1e13a4746fdc84a97e5999888aae3208516604d7bfc786aba0aef",
+    "declared_license": "MIT",
+    "size_bytes": 62119,
+    "wheel_notice_paths": [
+      "soupsieve-4.1.4.dist-info/licenses/LICENSE.md"
+    ]
+  },
+  {
+    "pin": "sympy==1.14.0",
+    "artifact": "sympy-1.14.0-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl",
+    "sha256": "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5",
+    "declared_license": "BSD",
+    "size_bytes": 6299353,
+    "wheel_notice_paths": [
+      "sympy-1.14.0.dist-info/licenses/AUTHORS",
+      "sympy-1.14.0.dist-info/licenses/LICENSE",
+      "sympy/parsing/latex/LICENSE.txt"
+    ]
+  },
+  {
+    "pin": "typing-extensions==4.16.0",
+    "artifact": "typing_extensions-4.16.0-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+    "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+    "declared_license": "PSF-2.0",
+    "size_bytes": 45571,
+    "wheel_notice_paths": [
+      "typing_extensions-4.16.0.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "typing-inspection==0.4.5",
+    "artifact": "typing_inspection-0.4.5-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl",
+    "sha256": "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+    "declared_license": "MIT",
+    "size_bytes": 14874,
+    "wheel_notice_paths": [
+      "typing_inspection-0.4.5.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "wcwidth==0.9.6",
+    "artifact": "wcwidth-0.9.6-cp310-abi3-win_amd64.whl",
+    "source": "https://files.pythonhosted.org/packages/79/81/c60d05fc0430850c8d0c775aca04aec293c021ab072f7261337a64eeff8b/wcwidth-0.9.6-cp310-abi3-win_amd64.whl",
+    "sha256": "b5ed974aa361ba250d70d00aa03d6d5ba3badfb3c966c9243cc10c3ef7e0621d",
+    "declared_license": "",
+    "size_bytes": 620547,
+    "wheel_notice_paths": [
+      "wcwidth-0.9.6.dist-info/licenses/LICENSE"
+    ],
+    "windows_native_files": [
+      "wcwidth/_wcwidth_c.pyd"
+    ]
+  },
+  {
+    "pin": "win32-setctime==1.2.1",
+    "artifact": "win32_setctime-1.2.1-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/bd/df/5593480bc1e932eeae28e4fa182ab68174edd0d77409ced3b6491d02d1d5/win32_setctime-1.2.1-py3-none-any.whl",
+    "sha256": "a9edc685b35414bec69392c866ed82456ad125ac4a6a4b703ec1d8b462d4f477",
+    "declared_license": "MIT license",
+    "size_bytes": 4215,
+    "wheel_notice_paths": [
+      "win32_setctime-1.2.1.dist-info/licenses/LICENSE"
+    ]
+  },
+  {
+    "pin": "xlsxwriter==3.3.5",
+    "artifact": "xlsxwriter-3.3.5-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/a8/30/c896baec721610b0c594ff3660387c21227c8fa0ed05610cae036c90447e/xlsxwriter-3.3.5-py3-none-any.whl",
+    "sha256": "655bd84020f3edbff5b5b6bd188d0b9865064c999aafccdae63e44d3f9dadf7e",
+    "declared_license": "BSD-2-Clause",
+    "size_bytes": 192819,
+    "wheel_notice_paths": [
+      "xlsxwriter-3.3.5.dist-info/licenses/LICENSE.txt"
+    ]
+  },
+  {
+    "pin": "ziafont==0.11",
+    "artifact": "ziafont-0.11-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/0c/ea/c5d6e745660b1d95fd257e9fc7f906541ede9bb2edf2ee8fdb4bc151c129/ziafont-0.11-py3-none-any.whl",
+    "sha256": "b62132be3da9667a80d048ab5498f107e49761722b69965788c2c747a38e7373",
+    "declared_license": "MIT",
+    "size_bytes": 420524,
+    "wheel_notice_paths": [
+      "ziafont-0.11.dist-info/licenses/LICENSE.txt"
+    ]
+  },
+  {
+    "pin": "ziamath==0.13",
+    "artifact": "ziamath-0.13-py3-none-any.whl",
+    "source": "https://files.pythonhosted.org/packages/f8/0d/6e029024b14f3da85408601fd7607eff8d84081d1934b64785373ecb9be5/ziamath-0.13-py3-none-any.whl",
+    "sha256": "67a9b9714101fc90c2d6d0328e578f3ac311fb007644f2bbb9314ba2bc1c1459",
+    "declared_license": "MIT",
+    "size_bytes": 856433,
+    "wheel_notice_paths": [
+      "ziamath-0.13.dist-info/licenses/LICENSE.txt"
+    ]
+  }
+]

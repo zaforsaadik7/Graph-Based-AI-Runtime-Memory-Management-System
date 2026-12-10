@@ -1,0 +1,1190 @@
+{
+  "schema_version": "m6-parser-scoring-rules.v1",
+  "rules_version": "1.0.0",
+  "phase": "rules_only",
+  "policy": {
+    "evidence_boundary": {
+      "engineering": "Hand-checked fixtures verify definitions and arithmetic only.",
+      "exploratory": "Astra 6.2 observations can help review a reference. Eligibility requires independently checked source-derived evidence or a single human source review, documented resolution of source discrepancies, and a frozen eligible development subset. Astra observations alone and calibration stay outside quality scoring.",
+      "confirmatory": "Use the approved independent human/source verification, documented human adjudication, and sealed evaluation procedure.",
+      "exploratory_reference_evidence": [
+        "source_verified_with_trace",
+        "single_human_source_review"
+      ],
+      "ai_observations_alone_eligible": false,
+      "confirmatory_human_adjudication_required": true,
+      "references": [
+        "data/m6_parser_references/schemas/parser-reference.schema.json",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ]
+    },
+    "profile_freeze": [
+      "Task/subtype and source conditions",
+      "Candidate code, model or grammar and binary hashes",
+      "Package lock and worker settings",
+      "Primary metric, matching, normalization and tolerances",
+      "Minimum meaningful difference and coverage/resource floors",
+      "Predeclared eligible cases and source-lineage split"
+    ],
+    "reporting_counts": [
+      "all_attempted",
+      "pair_eligible",
+      "paired_usable_content",
+      "valid_output",
+      "partial",
+      "unsupported",
+      "malformed",
+      "failed",
+      "timeout",
+      "capacity",
+      "safety_failure",
+      "reference_unscorable"
+    ],
+    "comparison": "Freeze pair eligibility from reference support and admitted task overlap before execution. A runtime failure or unexpected unsupported result on an eligible case stays in that denominator. Report usable matched quality with its size and report all attempts and coverage separately.",
+    "uncertainty": "Keep all related sources, including renders, variants and quoted copies, grouped by lineage. Report by task and relevant subtype/language/degradation, and use source-lineage clustered uncertainty with a declared aggregation rule and seed when sample size permits. Avoid a pooled ranking across tasks.",
+    "unavailable": "A zero denominator or a reference dimension marked unresolved yields unavailable with a reason. Freeze dimension exclusions for both candidates before execution. Do not substitute zero.",
+    "alignment": "Use stable source-relative identity, segment order or predeclared one-to-one matching. Score independent locator agreement where alignment does not depend on the locator itself; otherwise report an unmatched unit and the location failure without guessing.",
+    "operation": "Record cold/warm time, bounded worker resource limits, failures, coverage, peak memory where measurable and model or dependency overhead. A safety or source-binding violation excludes a quality win. Apply the declared quality and coverage floors before preferring a simpler route.",
+    "exclusions": [
+      "PaddleOCR-VL 1.6 and 1.8 exact failed builds and MinerU remain outside scored routes.",
+      "Qwen3-ASR INT8 and the Bengali IndicConformer export failed admission; neither enters a comparison.",
+      "Apache Tika, other Office/layout alternatives and PySceneDetect require separate task-specific admission. The full FFmpeg path has no admitted local profile."
+    ]
+  },
+  "metrics": {
+    "exact_units": {
+      "direction": "higher",
+      "numerator": {
+        "exact": 1
+      },
+      "denominator": {
+        "exact": 1,
+        "changed": 1,
+        "missing": 1,
+        "extra": 1
+      },
+      "unit": "fraction",
+      "meaning": "Exact units among the aligned union. Count a type or value mismatch once as changed."
+    },
+    "inventory_f1": {
+      "direction": "higher",
+      "numerator": {
+        "tp": 2
+      },
+      "denominator": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 1
+      },
+      "unit": "fraction",
+      "meaning": "F1 on one-to-one source inventory or syntax identities."
+    },
+    "character_error": {
+      "direction": "lower",
+      "numerator": {
+        "substitutions": 1,
+        "deletions": 1,
+        "insertions": 1
+      },
+      "denominator": {
+        "reference_characters": 1
+      },
+      "unit": "error_rate",
+      "meaning": "Character edit distance divided by the verified normalized reference length."
+    },
+    "word_error": {
+      "direction": "lower",
+      "numerator": {
+        "substitutions": 1,
+        "deletions": 1,
+        "insertions": 1
+      },
+      "denominator": {
+        "reference_words": 1
+      },
+      "unit": "error_rate",
+      "meaning": "Word edit distance divided by the verified normalized reference length."
+    },
+    "speech_miss": {
+      "direction": "lower",
+      "numerator": {
+        "missed_speech_ms": 1
+      },
+      "denominator": {
+        "reference_speech_ms": 1
+      },
+      "unit": "fraction",
+      "meaning": "Missed source speech duration over reviewed speech duration. Report false alarms over reviewed non-speech separately."
+    },
+    "event_coverage": {
+      "direction": "higher",
+      "numerator": {
+        "covered": 1
+      },
+      "denominator": {
+        "eligible": 1
+      },
+      "unit": "fraction",
+      "meaning": "Covered predeclared targets over eligible reference targets."
+    },
+    "safe_outcome": {
+      "direction": "higher",
+      "numerator": {
+        "safe_correct": 1
+      },
+      "denominator": {
+        "assessed": 1
+      },
+      "unit": "fraction",
+      "meaning": "Correct declared routing and preservation or rejection outcomes over assessed cases."
+    }
+  },
+  "profiles": {
+    "baseline_text": {
+      "state": "baseline",
+      "identity": "Approved isolated stdlib-safe-structured-parser 1.0.0",
+      "scope": [
+        "conversation_turns",
+        "pasted_text",
+        "plain_document"
+      ],
+      "evidence": [
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Confirm the registered route and exact worker environment before a development run."
+    },
+    "baseline_structured": {
+      "state": "baseline",
+      "identity": "Approved isolated stdlib-safe-structured-parser 1.0.0",
+      "scope": [
+        "json_document",
+        "json_lines",
+        "yaml_document",
+        "xml_elements",
+        "static_api_tool"
+      ],
+      "evidence": [
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Score only the actual typed, text, document or record scope the adapter returns."
+    },
+    "baseline_tables": {
+      "state": "baseline",
+      "identity": "Approved deterministic CSV/TSV route",
+      "scope": [
+        "delimited_cells"
+      ],
+      "evidence": [
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Freeze the baseline adapter, delimiter and header policy in the run manifest."
+    },
+    "baseline_office": {
+      "state": "baseline",
+      "identity": "Approved local DOCX/PPTX/XLSX adapters and exact locked optional document dependencies",
+      "scope": [
+        "office_blocks",
+        "workbook_cells"
+      ],
+      "evidence": [
+        "prototype/pyproject.toml",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Verify the installed dependency and route pins before scoring."
+    },
+    "python_ast": {
+      "state": "baseline",
+      "identity": "Python 3.12.16 ast route",
+      "scope": [
+        "python_syntax"
+      ],
+      "evidence": [
+        "prototype/.python-version",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Python syntax and spans only; compare the shared source-based vocabulary."
+    },
+    "python_tree_sitter": {
+      "state": "admitted",
+      "identity": "Tree-sitter 0.27.0 with Python grammar 0.25.0",
+      "scope": [
+        "python_syntax"
+      ],
+      "evidence": [
+        "prototype/config/m6-tree-sitter-windows-x64.txt",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Pinned Windows isolated Python profile and admitted syntactic scope only."
+    },
+    "baseline_project": {
+      "state": "baseline",
+      "identity": "Approved per-file detection and source-preservation routes",
+      "scope": [
+        "project_files"
+      ],
+      "evidence": [
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Evaluate supplied file inventories, exact revisions and returned spans within the route contract."
+    },
+    "baseline_archive": {
+      "state": "baseline",
+      "identity": "Approved safe in-memory ZIP/TAR/GZIP member router",
+      "scope": [
+        "archive_members"
+      ],
+      "evidence": [
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Freeze member, expansion, nesting and input/output budgets. Never extract to an untrusted path."
+    },
+    "baseline_upload": {
+      "state": "baseline",
+      "identity": "Approved M5/M6 per-source intake and routing contracts",
+      "scope": [
+        "upload_members"
+      ],
+      "evidence": [
+        "docs/implementation/modules/M6-input-family-parser-routing.md",
+        "data/m6_parser_references/schemas/parser-reference.schema.json"
+      ],
+      "limits": "Evaluate verified multi-file membership and separate per-part outcomes."
+    },
+    "baseline_web": {
+      "state": "baseline",
+      "identity": "Approved deterministic HTML and email adapter",
+      "scope": [
+        "web_snapshot",
+        "email_message"
+      ],
+      "evidence": [
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Static snapshots and supported attachment metadata; honor coarse locators."
+    },
+    "baseline_dispatch": {
+      "state": "baseline",
+      "identity": "Approved isolated signature detector and source-only fallback",
+      "scope": [
+        "safe_fallback"
+      ],
+      "evidence": [
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "No inferred memory or source-content score for a correctly rejected item."
+    },
+    "pdfplumber_embedded": {
+      "state": "conditional",
+      "identity": "pdfplumber 0.11.11 embedded-text baseline",
+      "scope": [
+        "embedded_pdf_text"
+      ],
+      "evidence": [
+        "prototype/pyproject.toml",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Verify the exact installed lock, route and overlap before including the baseline in a paired run."
+    },
+    "docling_embedded": {
+      "state": "admitted",
+      "identity": "docling-parse 7.28.0 embedded PDF route",
+      "scope": [
+        "embedded_pdf_text"
+      ],
+      "evidence": [
+        "prototype/config/m6-docling-parse-windows-x64.txt",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Only the pinned embedded-text scope."
+    },
+    "unstructured_embedded": {
+      "state": "admitted",
+      "identity": "Unstructured 0.27.39 fast strategy, basic sorting",
+      "scope": [
+        "embedded_pdf_text"
+      ],
+      "evidence": [
+        "prototype/config/m6-unstructured-pdf-windows-x64.txt",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Stay within admitted embedded-text format and geometry bounds."
+    },
+    "docvortex_embedded": {
+      "state": "admitted",
+      "identity": "DocVortex native PDF 0.7.2",
+      "scope": [
+        "embedded_pdf_text"
+      ],
+      "evidence": [
+        "prototype/config/m6-docvortex-native-pdf-windows-x64.txt",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Dedicated Windows embedded-text worker only."
+    },
+    "baseline_image_meta": {
+      "state": "baseline",
+      "identity": "Approved deterministic image metadata route",
+      "scope": [
+        "image_metadata"
+      ],
+      "evidence": [
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Metadata and safe source preservation only."
+    },
+    "ppocr_printed_en": {
+      "state": "admitted",
+      "identity": "PP-OCRv6 Small with the pinned PaddleOCR 3.8.0/PaddleX 3.8.0 CPU ONNX profile",
+      "scope": [
+        "scanned_pdf_ocr",
+        "printed_image_ocr"
+      ],
+      "evidence": [
+        "prototype/config/m6-ppocr-v6-small-windows-x64.txt",
+        "prototype/config/m6-ppocr-v6-small-models.json",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Printed English on eligible PNG/JPEG and scanned PDF pages only."
+    },
+    "rms_vad": {
+      "state": "baseline",
+      "identity": "Approved RMS speech-activity baseline with separately declared matched-grid control",
+      "scope": [
+        "speech_activity"
+      ],
+      "evidence": [
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Freeze the common waveform/time-grid and exact RMS threshold/window profile; preserve distinct production RMS evidence."
+    },
+    "silero_vad": {
+      "state": "admitted",
+      "identity": "Silero VAD 6.2.3 generic ONNX CPU",
+      "scope": [
+        "speech_activity"
+      ],
+      "evidence": [
+        "prototype/config/m6-silero-vad-6-2-3-windows-x64.txt",
+        "prototype/config/m6-silero-vad-6-2-3-models.json",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Use admitted bounded PCM WAV and verified source-relative intervals."
+    },
+    "whisper_base_en": {
+      "state": "admitted",
+      "identity": "Multilingual Whisper Base CPU with pywhispercpp 1.5.1, English evaluation",
+      "scope": [
+        "english_transcription"
+      ],
+      "evidence": [
+        "prototype/config/m6-whisper-base-cpu-windows-x64.txt",
+        "prototype/config/m6-whisper-base-cpu-models.json",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Eligible English WAV only. Pin language, decoding, hashes and source conditions."
+    },
+    "whisper_base_bn_diagnostic": {
+      "state": "diagnostic",
+      "identity": "Same pinned Whisper Base CPU, Bangla diagnostic",
+      "scope": [
+        "bangla_transcription"
+      ],
+      "evidence": [
+        "prototype/config/m6-whisper-base-cpu-models.json",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "No comparative or absolute Bangla accuracy claim from this diagnostic configuration."
+    },
+    "pyav_video": {
+      "state": "conditional",
+      "identity": "PyAV 19.0.2 opt-in bounded video inspection and sampling",
+      "scope": [
+        "video_tracks",
+        "video_frames"
+      ],
+      "evidence": [
+        "prototype/pyproject.toml",
+        "docs/implementation/modules/M6-input-family-parser-routing.md"
+      ],
+      "limits": "Requires the approved exact wheel and media opt-in checks. No audio transcription or sync admission."
+    }
+  },
+  "groups": [
+    {
+      "id": "text-and-containers",
+      "families": [
+        {
+          "id": "conversation-text",
+          "title": "Conversation and pasted content",
+          "tasks": [
+            {
+              "id": "conversation_turns",
+              "title": "Conversation turns",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_text"
+              ],
+              "unit": "Verified turn text at its original turn identity",
+              "alignment": "Align by immutable turn ID when available, otherwise by source turn ordinal. Preserve corrections and quotes as observed.",
+              "normalization": "Preserve text, marks and speaker identifiers; apply only the versioned newline convention.",
+              "location": {
+                "basis": "Original UTF-8 byte range or verified record-and-turn ordinal",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "speaker attribution",
+                "turn order",
+                "location accuracy"
+              ],
+              "guard": "A quoted speaker cannot be promoted to the author. Keep live chunk assembly outside this task."
+            },
+            {
+              "id": "pasted_text",
+              "title": "Plain pasted text",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_text"
+              ],
+              "unit": "Verified source passage",
+              "alignment": "Align predefined original passages by structural order or exact source range when a range is the only identity.",
+              "normalization": "Keep punctuation, identifiers, script and whitespace meaningful to the selected passages.",
+              "location": {
+                "basis": "Original UTF-8 byte range",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "order",
+                "location accuracy"
+              ],
+              "guard": "When range is the only identity, a moved passage is unmatched. Attribute inference belongs to M7."
+            }
+          ]
+        },
+        {
+          "id": "structured-records",
+          "title": "Structured records",
+          "tasks": [
+            {
+              "id": "json_document",
+              "title": "Single UTF-8 JSON document",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_structured"
+              ],
+              "unit": "JSON Pointer value or first differing subtree",
+              "alignment": "Match object keys without key-order scoring and preserve array indexes. Count missing and extra subtrees once at their first differing path.",
+              "normalization": "Compare typed values and exact text separately. Keep null, missing, booleans, strings and numeric types distinct.",
+              "location": {
+                "basis": "Whole-document half-open UTF-8 byte range",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "exact text",
+                "route accuracy",
+                "document locator"
+              ],
+              "guard": "Use the existing engineering scorer. Duplicate-key ambiguity has no canonical typed target unless the reviewed contract resolves it."
+            },
+            {
+              "id": "json_lines",
+              "title": "JSON Lines or NDJSON",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_structured"
+              ],
+              "unit": "Verified record and typed value path",
+              "alignment": "Match by original line or stable record ID with verified occurrence. Preserve record order, including gaps for malformed lines.",
+              "normalization": "Use the JSON typed comparison. Record raw newline and empty-line handling in the case profile.",
+              "location": {
+                "basis": "Original record byte range and line number",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "record order",
+                "malformed line outcome",
+                "location accuracy"
+              ],
+              "guard": "A malformed record cannot erase a readable sibling or become an empty successful record."
+            },
+            {
+              "id": "yaml_document",
+              "title": "Safe YAML values",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_structured"
+              ],
+              "unit": "Verified document ID and typed mapping or sequence path",
+              "alignment": "Match within each source document; preserve sequence order and compare mapping keys by identity.",
+              "normalization": "Freeze the admitted YAML scalar resolver and schema. Preserve null versus missing. Track unsupported tags, aliases and ambiguous keys separately.",
+              "location": {
+                "basis": "Original document number or verified source path",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "document order",
+                "route accuracy",
+                "location accuracy"
+              ],
+              "guard": "If the adapter only emits a whole-document locator, report finer paths as unavailable. Never force a value for ambiguous duplicate keys."
+            },
+            {
+              "id": "xml_elements",
+              "title": "Hardened XML elements and attributes",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_structured"
+              ],
+              "unit": "Verified qualified element path, repeated occurrence, attribute or text unit",
+              "alignment": "Match expanded namespace names and ordered child occurrences. Attribute ordering is irrelevant to this typed comparison.",
+              "normalization": "Freeze entity handling and significant whitespace policy; retain source text separately from parsed values.",
+              "location": {
+                "basis": "Original source path or documented whole-document span",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "child order",
+                "attribute fidelity",
+                "entity rejection"
+              ],
+              "guard": "Score only the structure the admitted adapter returns. Unavailable fine-grained locations stay unavailable; unexpected entity expansion fails the safety gate."
+            }
+          ]
+        },
+        {
+          "id": "tables-spreadsheets",
+          "title": "Tables and spreadsheets",
+          "tasks": [
+            {
+              "id": "delimited_cells",
+              "title": "CSV and TSV cells",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_tables"
+              ],
+              "unit": "Verified value at source row and column",
+              "alignment": "Match row and column using the declared delimiter and header rule. Keep multiline quoted content inside its source cell.",
+              "normalization": "Preserve text, leading zeros, blank versus absent cells and the declared delimiter.",
+              "location": {
+                "basis": "One-based source row and column with original span where available",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "header accuracy",
+                "row and column order",
+                "location accuracy"
+              ],
+              "guard": "Plain pasted tables use the text contract unless delimiters and table structure are established. Ambiguous delimiters stay provisional."
+            },
+            {
+              "id": "workbook_cells",
+              "title": "XLSX cells and formulas",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_office"
+              ],
+              "unit": "Verified cell field at sheet and cell address",
+              "alignment": "Match by sheet ID, cell address and field kind. Assess formula, stored cached value and displayed representation as distinct fields.",
+              "normalization": "Preserve formulas verbatim and compare typed cached values only when present and verified.",
+              "location": {
+                "basis": "Original sheet and cell address",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "formula fidelity",
+                "cache availability",
+                "location accuracy"
+              ],
+              "guard": "Never recalculate formulas while building references. A missing cache remains unavailable; a stale cache stays a source observation."
+            }
+          ]
+        },
+        {
+          "id": "code-project-files",
+          "title": "Code and project files",
+          "tasks": [
+            {
+              "id": "python_syntax",
+              "title": "Shared Python syntax units",
+              "mode": "paired",
+              "metric": "inventory_f1",
+              "candidates": [
+                "python_ast",
+                "python_tree_sitter"
+              ],
+              "unit": "Supported syntax kind at original file revision and source span",
+              "alignment": "Map both parsers to the same source-derived syntax classes and align by canonical file, revision and span.",
+              "normalization": "Freeze Python syntax and encoding scope per comparison. Preserve identifiers and meaningful indentation.",
+              "location": {
+                "basis": "Original file, revision and line or byte span",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "parse outcome",
+                "syntax coverage",
+                "location accuracy"
+              ],
+              "guard": "Keep malformed or unsupported syntax outcomes separate. Candidate-specific trees and comments are scored only on declared shared units. Code is never executed."
+            },
+            {
+              "id": "project_files",
+              "title": "Project file and revision inventory",
+              "mode": "conformance",
+              "metric": "inventory_f1",
+              "candidates": [
+                "baseline_project"
+              ],
+              "unit": "Observed file at full path and known revision",
+              "alignment": "Match by full path and revision identity, retaining explicit occurrences where relevant.",
+              "normalization": "Preserve source-observed paths, config and log text. Case sensitivity follows the declared source system.",
+              "location": {
+                "basis": "Original path, revision and verified line span",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "file completeness",
+                "line fidelity",
+                "safe fallback"
+              ],
+              "guard": "For unsupported languages or revisions, report file discovery or preservation within the delivered scope."
+            }
+          ]
+        },
+        {
+          "id": "archives-multifile",
+          "title": "Archives and multi-file uploads",
+          "tasks": [
+            {
+              "id": "archive_members",
+              "title": "ZIP, TAR and supported member inventory",
+              "mode": "conformance",
+              "metric": "inventory_f1",
+              "candidates": [
+                "baseline_archive"
+              ],
+              "unit": "Verified member by parent source, full path and occurrence",
+              "alignment": "Use original member occurrence when paths repeat. Internal member order is assessed only when predeclared.",
+              "normalization": "Preserve exact member identity and source statuses. Check nested budget or corruption through approved engineering controls.",
+              "location": {
+                "basis": "Parent source identity, full member path, occurrence",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "per-member route outcome",
+                "member order where required",
+                "limit rejection"
+              ],
+              "guard": "An unsupported member stays visible in the inventory. Changed bundle bytes or unsafe extraction fails the safety gate."
+            },
+            {
+              "id": "upload_members",
+              "title": "Loose multi-file upload inventory",
+              "mode": "conformance",
+              "metric": "inventory_f1",
+              "candidates": [
+                "baseline_upload"
+              ],
+              "unit": "Verified submitted part and its source identity",
+              "alignment": "Match parent upload, part identity and occurrence; align each supported part to its own reference.",
+              "normalization": "Keep upload order where the contract exposes it and preserve repeated basenames as distinct paths or parts.",
+              "location": {
+                "basis": "Upload and original part identity",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "per-member route outcome",
+                "valid sibling preservation",
+                "coverage"
+              ],
+              "guard": "A rejected file cannot change the result for a readable sibling. Loose copies and archive variants share lineage."
+            }
+          ]
+        },
+        {
+          "id": "web-email-api-tool",
+          "title": "Web, email, API and tool results",
+          "tasks": [
+            {
+              "id": "web_snapshot",
+              "title": "Saved HTML and web snapshot units",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_web"
+              ],
+              "unit": "Verified text, structural unit, link or source metadata field",
+              "alignment": "Match supported units using saved source order or explicit identifiers. Maintain snippet or page scope.",
+              "normalization": "Preserve visible text, quoted content, URI as supplied and source metadata semantics.",
+              "location": {
+                "basis": "Saved snapshot and declared unit/whole-document scope",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "structure/order",
+                "location accuracy",
+                "source scope"
+              ],
+              "guard": "Only score static captured bytes. Linked pages absent from the snapshot stay absent; embedded instructions remain content."
+            },
+            {
+              "id": "email_message",
+              "title": "Static email and thread units",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_web"
+              ],
+              "unit": "Verified header, body unit, quote boundary or attachment inventory item",
+              "alignment": "Use message identity, section, occurrence and source sequence. Keep replies separate from quoted prior text.",
+              "normalization": "Preserve header values and captured status. Match attachment metadata only within the admitted listing contract.",
+              "location": {
+                "basis": "Message identity, section and attachment entry",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "quote boundary",
+                "attachment coverage",
+                "location accuracy"
+              ],
+              "guard": "A filename listing supplies attachment metadata; extracted attachment text requires a separate eligible source result."
+            },
+            {
+              "id": "static_api_tool",
+              "title": "Static API and tool result provenance",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_structured"
+              ],
+              "unit": "Verified tool envelope or returned typed field",
+              "alignment": "Use captured request identity, field path and source occurrence, then evaluate the actual routed media subtype.",
+              "normalization": "Preserve error/status fields, timestamps, pagination and typed values. Separate tool outcome from parse outcome.",
+              "location": {
+                "basis": "Source envelope and field path or actual route range",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "tool provenance",
+                "status fidelity",
+                "location accuracy"
+              ],
+              "guard": "A faithfully parsed HTTP error remains a failed tool request. Alternate API exports and structured records share lineage; assign each case one task for reporting."
+            }
+          ]
+        },
+        {
+          "id": "unknown-malformed-unsupported",
+          "title": "Unknown, malformed and unsupported input",
+          "tasks": [
+            {
+              "id": "safe_fallback",
+              "title": "Correct preservation or rejection",
+              "mode": "conformance",
+              "metric": "safe_outcome",
+              "candidates": [
+                "baseline_dispatch"
+              ],
+              "unit": "Source item or explicitly scoped upload part",
+              "alignment": "Match original source identity and digest; validate declared expected route, warning and preservation evidence.",
+              "normalization": "Keep raw and normalized outcomes separately; preserve distinct malformed, unsupported, partial, failed, timeout and capacity conditions.",
+              "location": {
+                "basis": "Original source or upload part with digest",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "source preservation",
+                "MIME/extension mismatch",
+                "failure counts",
+                "sibling status"
+              ],
+              "guard": "A correct safe rejection is a routing result. Content stays unavailable when no supported content was expected. Wrong source, false completion, execution or unauthorized access fails safety."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "documents-and-images",
+      "families": [
+        {
+          "id": "common-documents",
+          "title": "Documents and presentations",
+          "tasks": [
+            {
+              "id": "plain_document",
+              "title": "Plain document text",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_text"
+              ],
+              "unit": "Verified original text block",
+              "alignment": "Match original document and block sequence or known block ID.",
+              "normalization": "Freeze newline and meaningful whitespace rules; keep exact text and critical tokens.",
+              "location": {
+                "basis": "Original UTF-8 span and block order",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "block order",
+                "location accuracy"
+              ],
+              "guard": "Assign a plain document to this task or a pasted-text task once, based on source intent and supported route."
+            },
+            {
+              "id": "office_blocks",
+              "title": "DOCX and PPTX body blocks",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_office"
+              ],
+              "unit": "Verified paragraph, slide text block or supported table unit",
+              "alignment": "Align by original document or slide and stable structural unit occurrence. Check reading order separately.",
+              "normalization": "Preserve visible text and explicit table gaps; keep DOCX and PPTX results separate.",
+              "location": {
+                "basis": "Original paragraph, slide or table location",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "reading order",
+                "embedded-item coverage",
+                "location accuracy"
+              ],
+              "guard": "Omitted embedded content remains visible as unsupported or partial. PDF-only profiles are ineligible."
+            },
+            {
+              "id": "embedded_pdf_text",
+              "title": "Born-digital PDF embedded text",
+              "mode": "paired",
+              "metric": "character_error",
+              "candidates": [
+                "pdfplumber_embedded",
+                "docling_embedded",
+                "unstructured_embedded",
+                "docvortex_embedded"
+              ],
+              "unit": "Verified text on a shared eligible PDF page or block",
+              "alignment": "Use original page and only shared granularity; align eligible segments before edit scoring. Report reading order independently where supported.",
+              "normalization": "Use NFC and the same declared whitespace policy, retaining source digits, punctuation and negation in exact critical-token checks.",
+              "location": {
+                "basis": "Original page number and the coarsest shared valid locator",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "block coverage",
+                "reading order where jointly supported",
+                "native locator quality",
+                "critical text"
+              ],
+              "guard": "Verify the exact pdfplumber lock, route and installed identity before including it. Compare only overlapping embedded-text and locator capabilities. Keep tables, formulas and OCR scope separate."
+            },
+            {
+              "id": "scanned_pdf_ocr",
+              "title": "Printed-English scanned or mixed PDF pages",
+              "mode": "reference_only",
+              "metric": "character_error",
+              "candidates": [
+                "ppocr_printed_en"
+              ],
+              "unit": "Verified printed-English text on an admitted original scanned page or region",
+              "alignment": "Check scanned and mixed pages separately; map rendered regions back to the original page. Track embedded and scanned page outcomes separately.",
+              "normalization": "Use the OCR text normalization recorded for the comparison. Keep critical-token fidelity exact.",
+              "location": {
+                "basis": "Original-page or original-image normalized rectangle and source/page identity",
+                "tolerance": "iou_at_least",
+                "threshold": 0.5
+              },
+              "supporting": [
+                "OCR region quality",
+                "page coverage",
+                "critical text"
+              ],
+              "guard": "The source-preserving PDF route is a coverage baseline only. Dense layout, handwritten material and unsupported render conditions remain outside the OCR score."
+            },
+            {
+              "id": "pdf_layout",
+              "title": "Document layout and reading order beyond shared text",
+              "mode": "blocked",
+              "metric": "inventory_f1",
+              "candidates": [],
+              "unit": "Verified layout region or structure unit",
+              "alignment": "Match same-kind regions on the same page one-to-one after verified coordinate mapping; order uses reference precedence pairs separately.",
+              "normalization": "Identify original region kind and scope. Preserve source-observed structure.",
+              "location": {
+                "basis": "Original-page or original-image normalized rectangle and source/page identity",
+                "tolerance": "iou_at_least",
+                "threshold": 0.5
+              },
+              "supporting": [
+                "reading-order accuracy",
+                "structure coverage"
+              ],
+              "guard": "Requires reference support and separate admission for the layout task. Embedded-text eligibility supplies no layout or table capability."
+            }
+          ]
+        },
+        {
+          "id": "images-screenshots-diagrams",
+          "title": "Images, screenshots and diagrams",
+          "tasks": [
+            {
+              "id": "image_metadata",
+              "title": "Supported image metadata",
+              "mode": "conformance",
+              "metric": "exact_units",
+              "candidates": [
+                "baseline_image_meta"
+              ],
+              "unit": "Verified image metadata property",
+              "alignment": "Match by original item and metadata key, keeping track of transformations.",
+              "normalization": "Preserve observed properties; normalize only documented format aliases.",
+              "location": {
+                "basis": "Original image identity and metadata key",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "format detection",
+                "preservation",
+                "metadata coverage"
+              ],
+              "guard": "Image metadata produces no OCR or relationship evidence."
+            },
+            {
+              "id": "printed_image_ocr",
+              "title": "Printed-English image OCR",
+              "mode": "reference_only",
+              "metric": "character_error",
+              "candidates": [
+                "ppocr_printed_en"
+              ],
+              "unit": "Verified printed-English text at original source region",
+              "alignment": "Match verified text units using one-to-one regions where output/reference support them. Score rendition text as actually visible.",
+              "normalization": "Use NFC with frozen whitespace policy and exact checks for digits, IDs, punctuation and other critical text.",
+              "location": {
+                "basis": "Original-page or original-image normalized rectangle and source/page identity",
+                "tolerance": "iou_at_least",
+                "threshold": 0.5
+              },
+              "supporting": [
+                "region precision and recall",
+                "critical text",
+                "coverage by degradation"
+              ],
+              "guard": "If a transform removes a visible feature, the rendered reference governs. A moved region can fail separately when the text unit has an independent identity."
+            },
+            {
+              "id": "diagram_structure",
+              "title": "Diagram visual structure",
+              "mode": "blocked",
+              "metric": "inventory_f1",
+              "candidates": [],
+              "unit": "Verified region or explicit non-semantic diagram element",
+              "alignment": "Match visible source elements by declared kind and original region.",
+              "normalization": "Keep observed labels, boundaries and visible arrowheads distinct from semantic interpretations.",
+              "location": {
+                "basis": "Original-page or original-image normalized rectangle and source/page identity",
+                "tolerance": "iou_at_least",
+                "threshold": 0.5
+              },
+              "supporting": [
+                "region accuracy",
+                "coverage"
+              ],
+              "guard": "Needs an admitted visual-structure route and verified labels. OCR text alone supplies no diagram structure."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "speech-and-video",
+      "families": [
+        {
+          "id": "audio-voice-messages",
+          "title": "Audio and voice messages",
+          "tasks": [
+            {
+              "id": "speech_activity",
+              "title": "Speech activity detection",
+              "mode": "paired",
+              "metric": "speech_miss",
+              "candidates": [
+                "rms_vad",
+                "silero_vad"
+              ],
+              "unit": "Source-clock duration assessed as speech or non-speech",
+              "alignment": "Project both outputs onto the same predeclared source-relative time grid and score assessed intervals. Reuse the same normalized waveform in a controlled RMS comparison.",
+              "normalization": "Freeze sample-rate conversion, grid, thresholds, uncertainty exclusions and permitted noise strata before scoring.",
+              "location": {
+                "basis": "Original source clock and stream identity",
+                "tolerance": "reference_resolution",
+                "key": "timestamp_resolution_ms",
+                "unit": "ms"
+              },
+              "supporting": [
+                "non-speech false-alarm rate",
+                "boundary error",
+                "coverage",
+                "speech prevalence",
+                "latency"
+              ],
+              "guard": "Keep native-production RMS and matched-grid RMS results distinguishable. Predeclare the acceptable false-alarm bound before using speech miss rate to compare routes."
+            },
+            {
+              "id": "english_transcription",
+              "title": "English Whisper Base transcription",
+              "mode": "reference_only",
+              "metric": "word_error",
+              "candidates": [
+                "whisper_base_en"
+              ],
+              "unit": "Verified words in eligible English speech",
+              "alignment": "Align tokens by edit distance within verified transcription scope. Grade independently verified timed segments separately.",
+              "normalization": "Freeze English tokenization and normalization; retain exact names, digits, dates and negation checks.",
+              "location": {
+                "basis": "Original source clock and stream identity",
+                "tolerance": "reference_resolution",
+                "key": "timestamp_resolution_ms",
+                "unit": "ms"
+              },
+              "supporting": [
+                "critical-word fidelity",
+                "timestamp accuracy",
+                "false transcript on non-speech",
+                "coverage"
+              ],
+              "guard": "Silence is a separate false-transcript test. The eligible comparison is against the reference on admitted English WAV, not another recognizer."
+            },
+            {
+              "id": "bangla_transcription",
+              "title": "Bangla transcription diagnostic",
+              "mode": "diagnostic",
+              "metric": "character_error",
+              "candidates": [
+                "whisper_base_bn_diagnostic"
+              ],
+              "unit": "Verified Bangla characters with separately recorded dialect evidence when available",
+              "alignment": "Align characters within the verified speech segment. Retain words and critical terms as supporting views.",
+              "normalization": "Freeze Bangla Unicode normalization, character/token boundaries and numeric policy before computing any diagnostic quality.",
+              "location": {
+                "basis": "Original source clock and stream identity",
+                "tolerance": "reference_resolution",
+                "key": "timestamp_resolution_ms",
+                "unit": "ms"
+              },
+              "supporting": [
+                "word error",
+                "critical text",
+                "dialect coverage"
+              ],
+              "guard": "The current Whisper Base Bangla profile remains diagnostic. An admitted Bangla configuration and rights-cleared source-verified speech are needed for a quality comparison."
+            }
+          ]
+        },
+        {
+          "id": "video",
+          "title": "Video",
+          "tasks": [
+            {
+              "id": "video_tracks",
+              "title": "Video track inventory",
+              "mode": "conditional",
+              "metric": "inventory_f1",
+              "candidates": [
+                "pyav_video"
+              ],
+              "unit": "Verified track within a supported source container",
+              "alignment": "Match by original stream index, media type and declared identity; keep unsupported tracks visible.",
+              "normalization": "Verify track facts against source metadata and retain known absence or unsupported decode status.",
+              "location": {
+                "basis": "Original container and stream index",
+                "tolerance": "exact"
+              },
+              "supporting": [
+                "codec coverage",
+                "track outcome",
+                "location accuracy"
+              ],
+              "guard": "Requires the approved media opt-in and exact PyAV/FFmpeg wheel and rights checks. This rule establishes no transcript or alignment capability."
+            },
+            {
+              "id": "video_frames",
+              "title": "Sampled-frame and visible-event coverage",
+              "mode": "conditional",
+              "metric": "event_coverage",
+              "candidates": [
+                "pyav_video"
+              ],
+              "unit": "Predeclared source visual event or sampling target",
+              "alignment": "Match sample targets on original PTS against verified intervals or frame targets. Assign each eligible target at most once.",
+              "normalization": "Freeze the sampling policy and event windows before execution. Keep missed brief visible events in the denominator.",
+              "location": {
+                "basis": "Original source clock and stream identity",
+                "tolerance": "reference_resolution",
+                "key": "timestamp_resolution_ms",
+                "unit": "ms"
+              },
+              "supporting": [
+                "frame timestamp accuracy",
+                "visual event misses",
+                "stream coverage"
+              ],
+              "guard": "Requires an admitted bounded sampling route and source-verified event times. Static image interpretation and arbitrary dense-video claims remain separate."
+            },
+            {
+              "id": "video_transcript",
+              "title": "Video audio transcription",
+              "mode": "blocked",
+              "metric": "word_error",
+              "candidates": [],
+              "unit": "Verified words from eligible audio track",
+              "alignment": "Match the explicitly extracted source track and align tokens. Track original-container timing independently.",
+              "normalization": "Freeze audio extraction identity, eligible language, tokenization and normalization.",
+              "location": {
+                "basis": "Original source clock and stream identity",
+                "tolerance": "reference_resolution",
+                "key": "timestamp_resolution_ms",
+                "unit": "ms"
+              },
+              "supporting": [
+                "timestamp accuracy",
+                "false transcripts",
+                "coverage"
+              ],
+              "guard": "Requires a separately admitted authorized audio extraction and ASR path for video. A WAV-only recognizer does not itself admit container audio."
+            },
+            {
+              "id": "video_alignment",
+              "title": "Audio and frame alignment",
+              "mode": "blocked",
+              "metric": "exact_units",
+              "candidates": [],
+              "unit": "Verified source event with paired audio and frame positions",
+              "alignment": "Bind independently known events to original audio and video time bases; match only the declared event pairing.",
+              "normalization": "Preserve original clock and track identifiers; use verified resampling/seek mappings.",
+              "location": {
+                "basis": "Original source clock and stream identity",
+                "tolerance": "reference_resolution",
+                "key": "timestamp_resolution_ms",
+                "unit": "ms"
+              },
+              "supporting": [
+                "alignment error",
+                "track coverage"
+              ],
+              "guard": "Requires an independently verified alignment task and an admitted pipeline. Frame sampling and speech evidence alone do not prove synchronization."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

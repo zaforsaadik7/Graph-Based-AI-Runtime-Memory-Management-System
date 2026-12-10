@@ -6,15 +6,30 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "boto3==1.44.17",
+    "defusedxml==0.7.1",
     "fastapi==0.165.0",
     "neo4j==6.4.1",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.3",
+    "pyyaml==6.0.3",
     "uvicorn==0.55.0",
 ]
 
 [project.scripts]
 memory-service = "memory_service.__main__:main"
+
+[project.optional-dependencies]
+m6-documents = [
+    "openpyxl==3.1.5",
+    "pdfplumber==0.11.11",
+    "pillow==13.0.0",
+    "python-docx==1.2.0",
+    "python-pptx==1.0.2",
+]
+m6-video = [
+    "av==19.0.2",
+    "numpy==2.5.5",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]
@@ -23,6 +38,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "httpx==0.29.0",
+    "jsonschema==4.26.0",
     "pytest==9.2.0",
     "ruff==0.17.6",
 ]

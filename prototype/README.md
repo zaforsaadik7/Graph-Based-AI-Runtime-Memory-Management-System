@@ -1,10 +1,10 @@
 # Prototype runtime setup
 
-This is the implementation package for the approved graph-based runtime memory architecture. M1 supplies the local runtime; M4 adds Neo4j storage mappings and migration operations; M5 adds authorized durable source intake, caller-bound idempotency, a separate `IntakeReceipt`, and local-file plus shared AWS S3 content-addressed storage. Parser/extractor work, semantic extraction, retrieval, identity resolution, atomic graph materialization, and TERRA integration remain assigned to later modules.
+This package implements the approved graph-based runtime memory architecture in modules. M5 provides authorized durable intake and an `IntakeReceipt`. M6 provides provisional Windows parser routing with deterministic text and structured parsing, local PDF/Office and image metadata parsing, non-executing code parsing, and bounded archive-member routing. Optional OCR, speech, and PyAV routes have local evaluation scopes. All six exploratory batches have run. Semantic extraction, retrieval, identity resolution, graph materialization, and TERRA integration belong to later modules. [M6 scope and verification](../docs/implementation/modules/M6-input-family-parser-routing.md)
 
 ## Prerequisites
 
-- Windows 11 x64
+- Windows x64 with the AppContainer worker available
 - Python 3.12.16
 - `uv`
 - Neo4j Community Edition 5.26.34
@@ -18,11 +18,24 @@ The official archives are not stored in Git. Their SHA-256 values are recorded i
 From the `prototype` directory:
 
 ```powershell
-uv sync --locked --all-groups
-uv run pytest
-uv run ruff check src tests scripts
-uv run ruff format --check src tests scripts
+uv sync --locked --all-groups --extra m6-documents
+uv run --no-sync pytest
+uv run --no-sync ruff check src tests scripts
 ```
+
+Optional M6 document and media adapters are pinned separately. The `m6-video` extra uses PyAV wheels with bundled FFmpeg; the current build list includes x264 and an [upstream PyAV issue](https://github.com/PyAV-Org/PyAV/issues/2270) records a GPL licensing concern. Review the exact wheel terms before using or redistributing the optional bundle. Even when installed, PyAV routes are disabled in the default registry and require explicit `include_pyav_media=True` after review. The base install continues to provide safe source preservation and deterministic text parsing without these optional packages.
+
+On Windows x64, `./scripts/prepare-m6-parser-candidate.ps1 -Candidate docling-parse` provisions the separate embedded-PDF evaluation worker. Use `-Candidate tree-sitter-python` to provision Tree-sitter for Python evaluation. Both commands use the pinned prototype Python 3.12.16 interpreter and a separate AppContainer profile and package directory per candidate. Normal intake keeps the existing PDF and Python routes.
+
+For Unstructured embedded-PDF evaluation, use `./scripts/prepare-m6-parser-candidate.ps1 -Candidate unstructured-pdf -WheelDirectory <verified-wheel-directory>`.
+
+For DocVortex native PDF evaluation, use `./scripts/prepare-m6-parser-candidate.ps1 -Candidate docvortex-native-pdf`. Add `-WheelDirectory <verified-wheel-directory>` for installation without an index. The application-only entry point `ParserService.evaluate_docvortex_source` reads the authorized M5 receipt and creates a separate evaluation run. Ordinary PDF intake uses `pdfplumber`.
+
+For PP-OCRv6 Small evaluation, stage the exact files listed in the [model lock](config/m6-ppocr-v6-small-models.json) in its two named subdirectories. Run `./scripts/prepare-m6-parser-candidate.ps1 -Candidate ppocr-v6-small -ModelDirectory <verified-model-directory>`. The installer checks or creates the dedicated worker environment. The internal `ParserService.evaluate_ppocr_source` entry point requires an authorized M5 receipt and a reviewer-supplied `evaluation_language="en"`. It records a separate evaluation result for printed PNG/JPEG and eligible raster PDF pages.
+
+For Whisper Base CPU evaluation, stage the verified `whisper-base/ggml-base.bin` according to the [model lock](config/m6-whisper-base-cpu-models.json), then run `./scripts/prepare-m6-parser-candidate.ps1 -Candidate whisper-base-cpu -ModelDirectory <verified-model-directory>`. The internal `ParserService.evaluate_whisper_source` entry point takes an authorized M5 receipt and a trusted `en` or `bn` evaluation label. Output is unverified and source-bound. Bangla remains diagnostic for this checkpoint.
+
+For Silero VAD v6.2.3 evaluation, stage the ONNX model and its license in the `silero-vad` subdirectory defined by the [model lock](config/m6-silero-vad-6-2-3-models.json). Run `./scripts/prepare-m6-parser-candidate.ps1 -Candidate silero-vad-6-2-3 -ModelDirectory <verified-model-directory>`. The internal `ParserService.evaluate_silero_source` entry point takes an authorized M5 receipt and returns a separate result containing speech scores and original-sample ranges for eligible mono 16-bit PCM WAV at 16 or 22.05 kHz.
 
 Run the local API with `uv run memory-service`. It binds to `127.0.0.1` only. `GET /health` confirms that the HTTP process responds and does not contact Neo4j or an external model.
 
@@ -57,14 +70,21 @@ The plan command writes a candidate manifest under the configured store's `.clea
 
 The Neo4j changeset `m5-002-source-reference-index` indexes `SourceItem.payload_ref` for reconciliation checks. The additive changeset `m5-003-payload-lifecycle-guard` ensures each shared payload has one lock record. The focused integration test confirms the exact reference query uses an index seek. To measure local lookup latency at increasing fixture sizes, load the local environment and run `python scripts/benchmark-source-reference-lookup.py`; it only permits a loopback Bolt endpoint and removes its uniquely prefixed fixture nodes when it finishes.
 
-For the full test suite including the live Neo4j integration test, load the local environment first:
+For the full test suite, including the live Neo4j integration tests, start the configured local Neo4j
+server and run this from `prototype/`:
 
 ```powershell
-. .\scripts\load-local-env.ps1
-uv run pytest
+$env:UV_NO_SYNC = '1'
+.\scripts\run-full-tests.ps1
 ```
 
-Without a loaded `NEO4J_PASSWORD`, the database integration test is skipped; unit tests still run.
+These commands run the tests shipped in this checkout. Optional candidate and media checks depend on their documented local prerequisites. The six frozen research replays require the local reference corpus. Windows AppContainer profiles are tied to the checkout that created them. Use a fresh Windows account for a parallel checkout when the existing profile must stay available.
+
+The full-suite command loads `prototype/.env`, rejects non-loopback database addresses, performs the disposable
+Neo4j connectivity and rollback check, and then runs pytest. It stops before pytest if the database is
+unavailable, so the M4/M5 database tests cannot silently skip in the documented full-suite run. A plain
+`uv run pytest` remains useful for fast unit checks and may skip database integration tests when
+`NEO4J_PASSWORD` is not loaded.
 
 ## Local Neo4j
 

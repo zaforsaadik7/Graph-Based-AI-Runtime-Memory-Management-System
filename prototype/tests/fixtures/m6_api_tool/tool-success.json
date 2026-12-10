@@ -1,0 +1,12 @@
+{
+  "tool": {"name": "read_saved_checks", "invocation_id": "TOOL-F01"},
+  "captured_at": "2026-12-09T09:00:03+06:00",
+  "status": "success",
+  "source": {"source_id": "fixture-http-final-page", "request_id": "REQ-F02"},
+  "result": {
+    "scope": "requested_page_only",
+    "requested_cursor": "C-09",
+    "items": [{"item/id~": "C-09", "reading": null, "verified": false}],
+    "warnings": []
+  }
+}
