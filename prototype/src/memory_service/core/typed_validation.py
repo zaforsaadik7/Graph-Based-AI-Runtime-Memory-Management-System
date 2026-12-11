@@ -60,7 +60,24 @@ def validate_memory_record_candidate(
     event_kind_registry: EventKindRegistrySnapshot = DEFAULT_EVENT_KIND_REGISTRY,
 ) -> TypedRecordValidation:
     """Validate a candidate and hold unknown/stale predicates without inventing edges."""
-    payload = parse_memory_record(record)
+    return validate_typed_payload(
+        parse_memory_record(record),
+        extraction_registry_version=extraction_registry_version,
+        extraction_event_kind_registry_version=extraction_event_kind_registry_version,
+        relation_registry=relation_registry,
+        event_kind_registry=event_kind_registry,
+    )
+
+
+def validate_typed_payload(
+    payload: PayloadModel,
+    *,
+    extraction_registry_version: str,
+    extraction_event_kind_registry_version: str | None = None,
+    relation_registry: RelationRegistrySnapshot = DEFAULT_RELATION_REGISTRY,
+    event_kind_registry: EventKindRegistrySnapshot = DEFAULT_EVENT_KIND_REGISTRY,
+) -> TypedRecordValidation:
+    """Resolve registry labels for an already parsed payload before or after persistence."""
     if isinstance(payload, EventPayload):
         if extraction_event_kind_registry_version is None:
             event_resolution = EventKindResolution(
@@ -89,6 +106,18 @@ def validate_memory_record_candidate(
         )
 
     frame = payload.proposition
+    arguments_by_role = {argument.role: argument.value for argument in frame.arguments}
+    if len(arguments_by_role) != len(frame.arguments):
+        rejected = RelationResolution(
+            requested_label=frame.predicate_text,
+            registry_version=relation_registry.registry_version,
+            state=ResolutionState.REJECTED,
+            reason="ambiguous_duplicate_relation_role",
+        )
+        return TypedRecordValidation(
+            payload=payload, predicate_resolution=rejected, event_kind_resolution=None
+        )
+
     initial = relation_registry.resolve_extraction_candidate(
         frame.predicate_text,
         extraction_registry_version=extraction_registry_version,
@@ -103,7 +132,6 @@ def validate_memory_record_candidate(
         for relation in relation_registry.relations
         if relation.predicate_id == initial.predicate_id
     )
-    arguments_by_role = {argument.role: argument.value for argument in frame.arguments}
     source = arguments_by_role.get(definition.source_role)
     target = arguments_by_role.get(definition.target_role)
     if source is None or target is None:

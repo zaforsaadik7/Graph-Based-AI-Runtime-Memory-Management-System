@@ -1,6 +1,6 @@
 # Prototype Implementation Plan
 
-**Status:** M1–M6 are complete within the approved Windows prototype scope. M6 parser routes remain provisional. M7 semantic extraction awaits implementation-plan approval. The only public prototype API endpoint is the local health endpoint. M5 durable intake and M6 parsing are internal services.
+**Status:** M1–M8 have passed closeout within the approved Windows prototype scope. M8 implements scoped candidate search, offline identity decisions, and read-only correction previews. M9 evidence-gated write admission is the next module. M6 parser routes remain provisional. The local health endpoint is the only public prototype API endpoint. Intake, parsing, extraction, candidate search, identity decisions, and correction previews are internal services.
 **Plan date:** 2026-12-02 (Asia/Dhaka)
 **Governing architecture:** [`06_main_architecture.md`](06_main_architecture.md)
 **Detailed handoff:** [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md)
@@ -131,7 +131,7 @@ Only when every required check passes and the user has the report does the next 
 
 ## 7. Current implementation module
 
-**M1–M6 are complete within the approved prototype scope.** M7 owns the next semantic extraction step. Its implementation and tests begin after the user approves that module's plan.
+**M1–M8 have completed verification within the approved Windows prototype scope.** [M8 closeout](docs/implementation/modules/M8-windows-closeout.md) covers scoped candidate generation, offline match/propose-new/unresolved decisions, and read-only split and compensation previews. M9 evidence-gated write admission follows after review of its implementation plan.
 
 ## 8. Decisions that must be made before dependent code
 
@@ -156,4 +156,4 @@ Any recommendation for these choices will include the simplest compatible option
 
 ---
 
-**Execution status:** The user accepted the [M6 closeout](docs/implementation/modules/M6-input-family-parser-routing.md) and authorized its local commit on 2026-12-11 (Asia/Dhaka). Broader comparisons, adjudication, sealed evaluation, and final routing decisions carry forward as research work. M7 implementation awaits user approval of its plan.
+**Execution status:** The Windows prototype has completed M7 and M8 verification. Broader parser comparisons, adjudication, sealed evaluation, and final routing decisions remain research work. See the [M7 closeout](docs/implementation/modules/M7-windows-offline-closeout.md) and [M8 closeout](docs/implementation/modules/M8-windows-closeout.md) for the tested scope.

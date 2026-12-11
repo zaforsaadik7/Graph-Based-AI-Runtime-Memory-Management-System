@@ -1,6 +1,6 @@
 # M6 Windows parser routing
 
-M6 is complete for the Windows prototype with provisional parser routes. It reads authorized, immutable source bytes through M5 and returns source-linked parse blocks, status, warnings, and coverage. M7 owns semantic extraction. M6 adds an internal service and keeps the public API at `GET /health`.
+M6 is complete for the Windows prototype with provisional parser routes. It reads authorized, immutable source bytes through M5 and returns source-linked parse blocks, status, warnings, and coverage. M7 owns semantic extraction and checks evidence against the source preserved by M5. See the [M7 closeout](M7-windows-offline-closeout.md). M6 adds an internal service and keeps the public API at `GET /health`.
 
 ## Default routing and evaluation candidates
 

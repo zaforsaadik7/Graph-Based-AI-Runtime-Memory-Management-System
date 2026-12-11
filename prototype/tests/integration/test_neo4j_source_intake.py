@@ -80,6 +80,7 @@ def test_m5_receipt_source_commit_replay_conflict_and_rollback(tmp_path):
     scope_id = f"m5-scope-{uuid.uuid4().hex}"
     other_scope_id = f"m5-scope-{uuid.uuid4().hex}"
     payload = b"exact original source\x00\xff"
+    orphan_payload = b"orphan candidate"
     caller = _caller(frozenset({scope_id, other_scope_id}))
     key = f"m5-key-{uuid.uuid4().hex}"
     racing_key = f"m5-race-{uuid.uuid4().hex}"
@@ -211,7 +212,7 @@ def test_m5_receipt_source_commit_replay_conflict_and_rollback(tmp_path):
             assert stored_source.content_digest.value
             assert repository.get_receipt(intake_id) == first
 
-            orphan = store.publish(store.stage(scope_id, BytesIO(b"orphan candidate")))
+            orphan = store.publish(store.stage(scope_id, BytesIO(orphan_payload)))
             orphan_path = (
                 store.root / orphan.payload_ref.split("/")[2] / orphan.digest[:2] / orphan.digest
             )
@@ -261,20 +262,36 @@ def test_m5_receipt_source_commit_replay_conflict_and_rollback(tmp_path):
                 payload_refs=[
                     store.payload_ref(scope_id, hashlib.sha256(payload).hexdigest()),
                     store.payload_ref(other_scope_id, hashlib.sha256(payload).hexdigest()),
+                    store.payload_ref(scope_id, hashlib.sha256(orphan_payload).hexdigest()),
                 ],
                 database=database,
             )
 
 
-def test_cleanup_cli_requires_and_applies_a_reviewed_manifest(tmp_path):
+def test_cleanup_cli_requires_and_applies_a_reviewed_manifest(tmp_path, request):
     source_root = tmp_path / "external-source-store"
     store = ContentAddressedFileStore(
         source_root,
         repository_root=Path(__file__).parents[3],
         max_source_bytes=1024,
     )
-    orphan = store.publish(store.stage("cleanup-cli-scope", BytesIO(b"CLI orphan")))
-    abandoned = store.stage("cleanup-cli-scope", BytesIO(b"CLI abandoned stage"))
+    scope_id = f"cleanup-cli-scope-{uuid.uuid4().hex}"
+    orphan = store.publish(store.stage(scope_id, BytesIO(b"CLI orphan")))
+
+    def cleanup_cli_guard():
+        with GraphDatabase.driver(
+            os.environ.get("NEO4J_URI", "bolt://127.0.0.1:7687"),
+            auth=(os.environ.get("NEO4J_USERNAME", "neo4j"), os.environ["NEO4J_PASSWORD"]),
+            telemetry_disabled=True,
+        ) as driver:
+            driver.execute_query(
+                "MATCH (n:PayloadLifecycleGuard {payload_ref: $payload_ref}) DELETE n",
+                payload_ref=orphan.payload_ref,
+                database_=os.environ.get("NEO4J_DATABASE", "neo4j"),
+            )
+
+    request.addfinalizer(cleanup_cli_guard)
+    abandoned = store.stage(scope_id, BytesIO(b"CLI abandoned stage"))
     abandoned.lease.__exit__(None, None, None)
     environment = os.environ.copy()
     environment["SOURCE_STORE_ROOT"] = str(source_root)

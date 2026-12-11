@@ -5,7 +5,7 @@ This repository is the canonical, version-controlled project record for the curr
 ## Current status
 
 - The design and six-phase cross-plan audit are complete.
-- M1–M6 are complete within the approved Windows prototype scope. M6 closed with provisional parser routes after six exploratory batches and the full test suite. M7 semantic extraction is next, pending plan approval. Final parser selection remains research work. [M6 implementation report](docs/implementation/modules/M6-input-family-parser-routing.md) · [M5 durable source intake](docs/implementation/modules/M5-durable-source-intake.md)
+- M1–M8 passed closeout within the approved Windows prototype scope. M8 provides scoped candidate search, offline identity decisions, and read-only correction previews. M6 parser routes remain provisional, and live extraction evaluation remains research work. [M8 closeout](docs/implementation/modules/M8-windows-closeout.md) · [M7 closeout](docs/implementation/modules/M7-windows-offline-closeout.md)
 - The current design is conversation-driven and domain-general. No judicial dataset is required at runtime.
 - The old pilot experiments did not test graph traversal and are not evidence that this architecture works.
 - CrackGraph belongs to a dropped earlier design and is excluded from the current project.

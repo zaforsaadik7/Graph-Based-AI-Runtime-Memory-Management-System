@@ -1,0 +1,24 @@
+# M8 Step 1 — Scoped entity candidate search
+
+The [M8 Step 2 report](M8-offline-identity-decisions.md) documents the verified-source identity decision stage that follows this search.
+
+**Status.** Scoped candidate search is implemented for the prototype. The subsequent offline decision and read-only correction steps have separate implementation reports. [P-06.1 decision](../../../07_prototype_readiness_decision_log.md#f-decision-history) · [M8 correction preview](M8-identity-correction-preview.md) · [M7 closeout](M7-windows-offline-closeout.md)
+
+## How a mention becomes a candidate list
+
+1. An internal service supplies an eligible M7 report, a server-selected topic graph, and an authorized caller. The search checks the report's source scope before catalog access. A required authorization callback supplies a current access decision before catalog access, local semantic dispatch, and return. A changed policy, grant, or principal aborts the search. Each mention keeps its role, exact wording, source digest, parser run, and original byte range. Repeated wording without a unique role-specific location keeps the wider source citation and is held from search.
+2. The catalog lists up to 512 entries from the selected active graph. Neo4j filters by both scope and graph. The service checks the returned boundary before inspecting fields or passing entries to the optional semantic adapter. The default budget is two seconds, 64 mentions, and 12 returned candidates per mention. Caps and failures stay visible. The service rechecks the graph generation before returning and withholds candidates from a stale snapshot.
+3. Namespaced identifiers, exact names, aliases, spelling similarity, and context supply separate ranking signals. Semantic hints can be supplied by an optional local adapter and are checked against the same authorized catalog. Rejected and deprecated entities are excluded before dispatch or ranking. Pending entities can appear as hints. A mention tied to an unavailable namespace skips semantic dispatch. Ties use a deterministic ordering. Original words remain available alongside normalized comparisons. An expired alias cannot re-enter via weaker signals when the same wording lacks an independent canonical name or identifier match.
+4. Results carry scope, graph, grant and policy versions, graph generation, candidate signals, and per-mention and whole-search issues. A complete empty list means the configured search completed and found no candidates in its coverage. A capped, stale, timed-out, or partially extracted source has an explicit incomplete outcome. Candidate search performs no identity assignment or graph write.
+
+## Prototype configuration and coverage
+
+The live Neo4j catalog uses the current graph-local M4 entity projection. It reads canonical names, legacy aliases, and the application entity ID. Legacy aliases carry time-unknown status. The adapter boundary and fixtures cover richer trusted catalog entries with versioned aliases, namespaced IDs, and contextual terms. The live projection exposes that richer identity metadata is unavailable, and a request for such a namespace is reported as incomplete. The configured implementation uses the existing graph schema and no migration. A production metadata projection, a runtime authorization provider, and indexed scaling beyond the bounded per-graph scan remain integration work. Semantic comparison and graph-neighborhood search have no enabled runtime provider in this step.
+
+The real Windows test starts from an M7 report created through M5 intake and M6's isolated parser. It creates temporary Neo4j entities with matching names in the target graph, another graph, and another scope. It checks that only the permitted entity is returned, that the mention's bytes equal the saved source, and that search does not change the database inventory. Other fixtures cover aliases, namespace collisions, Unicode and OCR-like spelling differences, complete empty results, partial data, stale generations, and invalid semantic replies.
+
+## Verification and audit
+
+The final focused Windows run passed **295 tests with zero failures or skips**, including 28 M8 cases, the M7 suite, M5 Neo4j intake checks, and M3 schema checks. Neo4j Community 5.26.34 retained the same application-data and schema fingerprints before and after the run, and the owned server shut down cleanly. Ruff lint and formatting on the changed Python files passed.
+
+Luna 6 identified four gaps. Expired aliases could reappear through context or semantic matching, a stale authorization decision could be reused, an unavailable identifier namespace could reach the semantic adapter, and rejected or deprecated entities remained visible. The implementation and regressions now cover all four. Luna's final static review confirmed the fixes.

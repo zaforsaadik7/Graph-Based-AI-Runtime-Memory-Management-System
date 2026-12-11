@@ -590,6 +590,19 @@ def test_known_predicate_passes_schema_and_registry_before_projection():
     assert result.predicate_resolution.canonical_name == "WORKS_ON"
 
 
+def test_duplicate_relation_role_stays_readable_but_cannot_project():
+    payload = fact_payload()
+    payload["proposition"]["arguments"].append({"role": "subject", "value": entity("Maya")})
+    record = memory_record("fact_claim", payload)
+    assert len(parse_memory_record(record).proposition.arguments) == 3
+    result = validate_memory_record_candidate(
+        record,
+        extraction_registry_version=DEFAULT_RELATION_REGISTRY.registry_version,
+    )
+    assert result.predicate_resolution.reason == "ambiguous_duplicate_relation_role"
+    assert not result.approved_predicate_for_projection
+
+
 def test_unknown_predicate_keeps_typed_candidate_pending_without_edge_permission():
     payload = fact_payload(
         proposition={

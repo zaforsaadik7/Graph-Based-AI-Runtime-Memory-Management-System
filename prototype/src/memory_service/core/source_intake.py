@@ -165,6 +165,22 @@ class SourceIntakeService:
             if staged is not None:
                 self.source_store.discard(staged)
 
+    def read_receipt(
+        self,
+        *,
+        caller: CallerContext,
+        intake_id: str,
+        scope_id: str,
+    ) -> IntakeReceipt:
+        """Read a stored receipt under the same scope permission as its source."""
+        _require_access(caller, Operation.RECORD_READ, scope_id)
+        receipt = self.repository.get_receipt(intake_id)
+        if receipt is None or receipt.scope_id != scope_id:
+            raise LookupError("intake receipt not found in the authorized scope")
+        if receipt.intake_id != intake_id:
+            raise IntakeIntegrityError("stored intake receipt has a different identity")
+        return receipt
+
     def read_source(self, *, caller: CallerContext, source_id: str, scope_id: str) -> SourceRead:
         """Read original bytes only after validating access and the recorded digest."""
         _require_access(caller, Operation.RECORD_READ, scope_id)
