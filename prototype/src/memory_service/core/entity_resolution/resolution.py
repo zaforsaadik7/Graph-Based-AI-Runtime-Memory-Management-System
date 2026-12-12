@@ -21,10 +21,12 @@ from memory_service.core.entity_resolution.identity_evidence import (
     ComparisonRequest,
     EvidenceAuthority,
     IdentityAnchor,
+    IdentityReadGuard,
     MentionReview,
     ReviewedAlias,
     ReviewReply,
     ReviewRequest,
+    finding_anchors,
 )
 from memory_service.core.entity_resolution.models import (
     Candidate,
@@ -35,12 +37,13 @@ from memory_service.core.entity_resolution.models import (
     SearchResult,
 )
 from memory_service.core.entity_resolution.search import CandidateSearch, alias_status
+from memory_service.core.extraction.recovery import RecoveryHandle
 from memory_service.core.extraction.service import ExtractionReport
 from memory_service.core.neo4j_storage import canonical_json, stable_application_id
 from memory_service.core.relation_registry import ResolutionState
 from memory_service.core.source_intake import IntakeDeniedError
 
-_POLICY = "m8-identity-policy.v1"
+_POLICY = "m8-identity-policy.v2"
 _CONTRACT = "m8-identity-decision.v1"
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _CANDIDATE = TypeAdapter(Candidate)
@@ -299,10 +302,16 @@ class IdentityResolver:
         caller: CallerContext,
         target: ScopedGraph,
         report: ExtractionReport,
+        recovery_handle: RecoveryHandle | None = None,
+        candidate_ids: frozenset[str] | None = None,
         reviewed_mentions: Mapping[str, MentionReview] | None = None,
+        read_guard: IdentityReadGuard | None = None,
+        timeout: float | None = None,
     ) -> IdentityBatch:
         """Consume only trusted M7 reports and internally reviewed mention metadata."""
-        deadline = self._clock() + self._seconds
+        deadline = self._clock() + (
+            self._seconds if timeout is None else min(self._seconds, timeout)
+        )
         self._search.recheck(caller, target)
         if caller.principal is None:
             raise IntakeDeniedError("identity resolution requires a verified principal")
@@ -311,6 +320,8 @@ class IdentityResolver:
             caller=caller,
             target=target,
             report=report,
+            recovery_handle=recovery_handle,
+            candidate_ids=candidate_ids,
             identifiers={key: item.identifier for key, item in reviewed.items() if item.identifier},
             identity_lookup=True,
             timeout=deadline - self._clock(),
@@ -344,7 +355,9 @@ class IdentityResolver:
         for result in search.mentions:
             review = reviewed.get(result.mention.mention_id)
             review_id = self._review_key(fence, search, result, review)
-            judgment = self._evaluate(caller, search, result, review, review_id, deadline)
+            judgment = self._evaluate(
+                caller, search, result, review, review_id, deadline, read_guard
+            )
             decisions.append(self._decision(fence, result, review_id, review, judgment))
 
         self._search.recheck(caller, target)
@@ -400,6 +413,11 @@ class IdentityResolver:
                 caller, fence.target, generation=fence.generation, timeout=timeout
             )
         )
+
+    def graph_generation(
+        self, caller: CallerContext, target: ScopedGraph, *, timeout: float
+    ) -> int | None:
+        return self._search.graph_generation(caller, target, timeout=timeout)
 
     @staticmethod
     def _review_key(
@@ -477,6 +495,7 @@ class IdentityResolver:
         review: MentionReview | None,
         review_id: str,
         deadline: float,
+        read_guard: IdentityReadGuard | None,
     ) -> _Judgment:
         if search.generation is None or result.issues or set(search.issues) - {_PARTIAL_EXTRACTION}:
             return _hold("search_incomplete")
@@ -491,6 +510,10 @@ class IdentityResolver:
             return _hold("reviewed_source_authority_unavailable")
         self._search.recheck(caller, search.target)
         try:
+            if read_guard is not None and not read_guard(
+                tuple(item.entity.entity_id for item in result.candidates), (review.anchor,)
+            ):
+                return _hold("identity_evidence_lifecycle_unavailable")
             timeout = deadline - self._clock()
             if timeout <= 0:
                 return _hold("resolution_timeout")
@@ -515,6 +538,10 @@ class IdentityResolver:
                 if findings is None:
                     return _hold("candidate_review_invalid")
                 self._search.recheck(caller, search.target)
+                if read_guard is not None and not read_guard(
+                    (), finding_anchors(findings.values())
+                ):
+                    return _hold("identity_evidence_lifecycle_unavailable")
                 timeout = deadline - self._clock()
                 if timeout <= 0:
                     return _hold("resolution_timeout")

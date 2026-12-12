@@ -32,11 +32,21 @@ from memory_service.core.entity_resolution.review_ledger import (
     OfflineReviewLedger,
 )
 from memory_service.core.entity_resolution.search import CandidateSearch
+from memory_service.core.extraction.adapter import FinishStatus
 from memory_service.core.source_intake import IntakeDeniedError
 
-from .test_m7_evidence_verification import _accept, _verify
+from .test_m7_evidence_verification import _accept, _turn, _verify
 from .test_m7_evidence_verification import pipeline as pipeline
-from .test_m7_offline_extraction import _extract, _fact_payload, _propose
+from .test_m7_offline_extraction import _FACT, _PLAN, _body, _extract, _fact_payload, _propose
+from .test_m7_provider_recovery import (
+    _Clock,
+    _rate,
+    _recovery,
+    _response,
+    _Script,
+    _service,
+    _start,
+)
 from .test_m8_candidate_search import _READ, _TARGET, _Catalog, _entry, _fact, _found
 
 _EMPLOYEE_ID = Identifier("northstar:staff-id", "EMP-731")
@@ -126,6 +136,7 @@ def _resolver(
     catalog,
     *,
     refresh=None,
+    recovery=None,
     search_limits=None,
     utcnow=None,
     evidence_authority=_FIXTURE_AUTHORITY,
@@ -135,6 +146,7 @@ def _resolver(
         CandidateSearch(
             catalog,
             refresh_access=refresh or (lambda caller, target: caller.access),
+            recovery=recovery,
             limits=search_limits,
             utcnow=utcnow,
         ),
@@ -143,11 +155,12 @@ def _resolver(
     )
 
 
-def _resolve(resolver, report, review=None, *, caller=_READ, target=_TARGET):
+def _resolve(resolver, report, review=None, *, caller=_READ, target=_TARGET, recovery_handle=None):
     return resolver.resolve(
         report=report,
         target=target,
         caller=caller,
+        recovery_handle=recovery_handle,
         reviewed_mentions={review.mention_id: review} if review is not None else None,
     )
 
@@ -431,6 +444,103 @@ def test_report_can_hold_one_role_while_preserving_verified_sibling_evidence():
     assert _decision(batch).outcome == _MATCH
     assert _decision(batch, role="object").outcome == _HOLD
     assert batch.issues == ("extraction_coverage_incomplete",)
+
+
+def test_recovered_child_requires_complete_parent_to_propose_a_new_identity():
+    clock = _Clock()
+    fact = _propose("fact_claim", _FACT, _fact_payload())
+    runner = _recovery(
+        _Script(
+            _response(FinishStatus.INCOMPLETE),
+            _response(body=_body(fact)),
+            _rate("6"),
+            _response(),
+        ),
+        clock=clock,
+        independent=lambda _: frozenset({"u0", "u1"}),
+    )
+    partial = _start(runner, _FACT, _PLAN)
+    report = partial.results[0].report
+    review = _review(report, distinct_named_entity=True)
+    resolver = _resolver(_catalog(), recovery=runner)
+    assert _decision(_resolve(resolver, report, review)).outcome == _HOLD
+    assert _decision(
+        _resolve(resolver, report, review, recovery_handle=partial.handle)
+    ).outcome == (_HOLD)
+    forged = replace(
+        partial,
+        handle=replace(partial.handle, evidence_manifest=partial.handle.evidence_manifest[:1]),
+        status="complete",
+        terminal=True,
+        remaining_units=(),
+    )
+    assert forged.source_coverage == "complete"
+    with pytest.raises(IntakeDeniedError, match="recovery handle does not match"):
+        _resolve(resolver, report, review, recovery_handle=forged)
+    assert _decision(_resolve(resolver, report, review, recovery_handle=forged.handle)).outcome == (
+        _HOLD
+    )
+
+    clock.now = 6
+    runner.resume(partial.handle, caller=_READ)
+    complete = runner.observe(partial.handle, caller=_READ)
+    assert complete.source_coverage == "complete"
+    assert _decision(
+        _resolve(resolver, report, review, recovery_handle=partial.handle)
+    ).outcome == (_PROPOSE)
+    assert runner.observe(partial.handle, caller=_READ).attempts == complete.attempts
+
+    with pytest.raises(IntakeDeniedError, match="does not contain"):
+        _resolve(resolver, replace(report), review, recovery_handle=partial.handle)
+    with pytest.raises(IntakeDeniedError, match="recovery handle does not match"):
+        _resolve(resolver, report, review, recovery_handle=complete)
+    wrong_digest = replace(partial.handle, source_digest="0" * 64)
+    assert _decision(_resolve(resolver, report, review, recovery_handle=wrong_digest)).outcome == (
+        _HOLD
+    )
+
+
+def test_windows_partial_recovery_keeps_verified_match_without_justifying_a_new_entity(pipeline):
+    intake, _ = pipeline
+    text = f"{_EMPLOYEE_ID.value} uses Python."
+    receipt = _accept(
+        intake,
+        _turn(text) + b'\n{"text":"escaped\\nassertion"}',
+        filename="identity-recovery-partial.jsonl",
+        media="application/jsonl",
+    )
+
+    def respond(request, context):
+        (unit,) = request.units
+        fact = _propose(
+            "fact_claim", text, _fact_payload(subject=_EMPLOYEE_ID.value), unit_id=unit.unit_id
+        )
+        return _response(body=_body(fact))(request, context)
+
+    runner = _recovery(_Script(respond), evidence=_service(intake))
+    recovery = runner.start(caller=_READ, intake_id=receipt.intake_id, scope_id=_TARGET.scope_id)
+    report = recovery.results[0].report
+    assert report.status == "eligible" and recovery.source_coverage == "incomplete"
+    catalog = _catalog((_entry("first", "Arif", identifiers=(_EMPLOYEE_ID,)),))
+    resolver = _resolver(
+        catalog,
+        recovery=runner,
+        reviewer=_Reviewed(
+            lambda request: (CandidateEvidence("first", identifier=_anchor(request.mention, "id")),)
+        ),
+    )
+    match = _resolve(
+        resolver, report, _review(report, identifier=_EMPLOYEE_ID), recovery_handle=recovery.handle
+    )
+    assert _decision(match).outcome == _MATCH
+    assert match.issues == ("extraction_coverage_incomplete",)
+    new = _resolve(
+        _resolver(_catalog(), recovery=runner),
+        report,
+        _review(report, distinct_named_entity=True),
+        recovery_handle=recovery.handle,
+    )
+    assert _decision(new).outcome == _HOLD
 
 
 def test_reparse_preserves_logical_source_operation_and_binds_new_observation():

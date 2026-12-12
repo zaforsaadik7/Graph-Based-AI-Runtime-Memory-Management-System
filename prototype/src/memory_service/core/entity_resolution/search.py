@@ -9,6 +9,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from itertools import islice
+from math import isfinite
 from time import monotonic
 
 from memory_service.core.contracts import (
@@ -34,6 +35,7 @@ from memory_service.core.entity_resolution.models import (
     SearchResult,
     SemanticSearch,
 )
+from memory_service.core.extraction.recovery import OfflineExtractionRecovery, RecoveryHandle
 from memory_service.core.extraction.service import ExtractionReport
 from memory_service.core.relation_registry import ResolutionState
 from memory_service.core.source_intake import IntakeDeniedError
@@ -182,6 +184,7 @@ class CandidateSearch:
         catalog: Catalog,
         *,
         refresh_access: Callable[[CallerContext, ScopedGraph], EffectiveAccess],
+        recovery: OfflineExtractionRecovery | None = None,
         limits: SearchLimits | None = None,
         semantic: SemanticSearch | None = None,
         clock: Callable[[], float] = monotonic,
@@ -193,6 +196,7 @@ class CandidateSearch:
         self._clock = clock
         self._utcnow = utcnow if utcnow is not None else lambda: datetime.now(UTC)
         self._refresh_access = refresh_access
+        self._recovery = recovery
 
     def _authorize(self, caller: CallerContext, scope: str) -> None:
         expiry = caller.principal.delegation_expires_at if caller.principal else None
@@ -223,17 +227,29 @@ class CandidateSearch:
         timeout: float = 0,
     ) -> bool:
         """Check authorization and, when requested, refresh the graph generation."""
-        self._recheck_access(caller, target)
         if generation is None:
+            self._recheck_access(caller, target)
             return True
-        try:
-            current = (
-                timeout > 0 and self._catalog.generation(target, timeout=timeout) == generation
-            )
-        except (CatalogUnavailable, TimeoutError):
-            current = False
+        current = self.graph_generation(caller, target, timeout=timeout)
+        return type(generation) is int and generation == current
+
+    def graph_generation(
+        self, caller: CallerContext, target: ScopedGraph, *, timeout: float
+    ) -> int | None:
+        """Read an active scoped graph's generation without searching entities."""
         self._recheck_access(caller, target)
-        return current
+        if not isfinite(timeout) or timeout <= 0:
+            return None
+        seconds = min(self._limits.seconds, timeout)
+        started = self._clock()
+        try:
+            current = self._catalog.generation(target, timeout=seconds)
+        except (CatalogUnavailable, TimeoutError):
+            current = None
+        self._recheck_access(caller, target)
+        if type(current) is int and current >= 0 and self._clock() - started < seconds:
+            return current
+        return None
 
     def search(
         self,
@@ -241,6 +257,8 @@ class CandidateSearch:
         caller: CallerContext,
         target: ScopedGraph,
         report: ExtractionReport,
+        recovery_handle: RecoveryHandle | None = None,
+        candidate_ids: frozenset[str] | None = None,
         identifiers: Mapping[str, Identifier] | None = None,
         identity_lookup: bool = False,
         timeout: float | None = None,
@@ -248,7 +266,8 @@ class CandidateSearch:
         """Search for exact-source mentions and server-attested identifiers.
 
         Identity decisions retain dated name candidates until a reviewed reference time
-        can be applied. That lookup uses the local catalog only.
+        can be applied. That lookup uses the local catalog only. For recovery work,
+        read the parent coverage from the configured service without resuming work.
         """
         started = self._clock()
         seconds = (
@@ -260,12 +279,31 @@ class CandidateSearch:
             or report.evidence.parser_run.source_id != report.evidence.source_id
         ):
             raise IntakeDeniedError("extraction report does not match the authorized source scope")
-        observations = list(islice(mentions_from_report(report), self._limits.mentions + 1))
+        recovered_complete = False
+        if recovery_handle is not None:
+            if (
+                not isinstance(recovery_handle, RecoveryHandle)
+                or recovery_handle.scope_id != target.scope_id
+                or recovery_handle.operation_id != report.recovery_operation_id
+                or self._recovery is None
+            ):
+                raise IntakeDeniedError("recovery handle does not match the extraction report")
+            recovery = self._recovery.observe(recovery_handle, caller=caller)
+            if recovery.results and not recovery.contains_report(report):
+                raise IntakeDeniedError("recovery operation does not contain the extraction report")
+            recovered_complete = recovery.source_coverage != "incomplete"
+        mentions = (
+            item
+            for item in mentions_from_report(report)
+            if candidate_ids is None or item.candidate_id in candidate_ids
+        )
+        observations = list(islice(mentions, self._limits.mentions + 1))
         issues = []
         if (
             not report.evidence.source_bytes_verified
             or report.evidence.status != "verified"
-            or report.status not in {"eligible", "complete_empty"}
+            or report.status not in {"eligible", "complete_empty", "work_empty"}
+            or (report.recovery_operation_id is not None and not recovered_complete)
         ):
             issues.append("extraction_coverage_incomplete")
         if len(observations) > self._limits.mentions:

@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from threading import Event, Lock
 from time import monotonic
+from typing import Literal
 
 from memory_service.core.contracts import CallerContext, Operation
 from memory_service.core.extraction.adapter import (
@@ -48,6 +49,9 @@ _REPAIRABLE = {"invalid_json_response", "invalid_response_envelope"}
 _ROUTE_LOCK = Lock()
 _REGISTERED_ROUTES: dict[str, OfflineExtractionRecovery] = {}
 _MAX_REGISTERED_ROUTES = 128
+_FINISHED_WORK = {"eligible", "work_empty", "source_only"}
+
+SourceCoverage = Literal["incomplete", "complete", "complete_empty"]
 
 
 @dataclass(frozen=True)
@@ -111,6 +115,52 @@ class RecoveryResult:
     terminal: bool = False
     deliveries: tuple[Handoff, ...] = ()
 
+    def contains_report(self, report: ExtractionReport) -> bool:
+        """Check that this trusted snapshot contains the exact report being consumed."""
+        inventory = dict(self.handle.evidence_manifest)
+        return any(
+            work.report is report and _work_matches_handle(self.handle, work, inventory)
+            for work in self.results
+        )
+
+    @property
+    def source_coverage(self) -> SourceCoverage:
+        """Establish semantic coverage for the source, independently of job completion."""
+        if (
+            not self.terminal
+            or self.status != "complete"
+            or self.handle.evidence_status != "verified"
+            or self.unverified_source_coverage
+            or self.remaining_units
+        ):
+            return "incomplete"
+        inventory = dict(self.handle.evidence_manifest)
+        if (
+            not inventory
+            or len(inventory) != len(self.handle.evidence_manifest)
+            or None in inventory.values()
+        ):
+            return "incomplete"
+        covered: set[str] = set()
+        empty = True
+        for work in self.results:
+            report = work.report
+            if (
+                report is None
+                or report.status not in {"eligible", "work_empty"}
+                or not work.unit_ids
+                or not _work_matches_handle(self.handle, work, inventory)
+                or covered.intersection(work.unit_ids)
+                or (report.status == "work_empty" and report.outcomes)
+                or (report.status == "eligible" and not report.eligible)
+            ):
+                return "incomplete"
+            covered.update(work.unit_ids)
+            empty = empty and report.status == "work_empty"
+        if covered != inventory.keys():
+            return "incomplete"
+        return "complete_empty" if empty else "complete"
+
     @property
     def wire_sends(self) -> int:
         return sum(attempt.sent for attempt in self.attempts)
@@ -122,6 +172,38 @@ class RecoveryResult:
     @property
     def repair_attempts(self) -> int:
         return sum(attempt.phase == "repair" for attempt in self.attempts)
+
+
+def _work_id(handle: RecoveryHandle, units: tuple[str, ...]) -> str:
+    return stable_application_id("m7-work", handle.operation_id, *units)
+
+
+def _work_matches_handle(
+    handle: RecoveryHandle, work: WorkResult, inventory: dict[str, str | None]
+) -> bool:
+    report = work.report
+    if report is None:
+        return False
+    evidence = report.evidence
+    run = evidence.parser_run
+    return (
+        report.recovery_operation_id == handle.operation_id
+        and report.request_id == work.work_id == _work_id(handle, work.unit_ids)
+        and report.versions == handle.versions
+        and evidence.scope_id == handle.scope_id
+        and evidence.source_id == run.source_id == handle.source_id
+        and evidence.source_digest.value == handle.source_digest
+        and evidence.source_bytes_verified
+        and run.run_id == handle.parser_run_id
+        and (run.tool_name, run.tool_version, run.configuration_version) == handle.parser_contract
+        and tuple(block.unit_id for block in evidence.blocks) == work.unit_ids
+        and len(set(work.unit_ids)) == len(work.unit_ids)
+        and all(
+            block.evidence is not None
+            and inventory.get(block.unit_id) == block.evidence.selector_version
+            for block in evidence.blocks
+        )
+    )
 
 
 @dataclass
@@ -258,6 +340,7 @@ class OfflineExtractionRecovery:
             adapter_name=self._provider.route,
             adapter_version=self._provider.version,
             adapter_model="offline-scripted",
+            recovery_operation_id=operation_id,
         )
         with self._lock:
             existing = self._operations.get(operation_id)
@@ -278,7 +361,10 @@ class OfflineExtractionRecovery:
                 if not units:
                     operation.closed = True
                     operation.status, operation.reason = report.status, report.reason
-                    operation.results.append(WorkResult(root.work_id, (), report.reason, report))
+                    work_report = replace(report, request_id=root.work_id)
+                    operation.results.append(
+                        WorkResult(root.work_id, (), report.reason, work_report)
+                    )
                 self._operations[operation_id] = operation
             else:
                 operation = existing
@@ -295,6 +381,16 @@ class OfflineExtractionRecovery:
         if operation is None:
             return RecoveryResult(handle, "pending", "recovery_state_unavailable")
         return self._advance(operation, self._clock.monotonic() + self._limits.active_seconds)
+
+    def observe(self, handle: RecoveryHandle, *, caller: CallerContext) -> RecoveryResult:
+        """Read the current handoff without dispatching provider work."""
+        expiry = caller.principal.delegation_expires_at if caller.principal else None
+        if expiry is not None and expiry <= self._clock.utcnow():
+            raise IntakeDeniedError("recovery observation delegation expired")
+        operation = self._lookup(handle, caller)
+        if operation is None:
+            return RecoveryResult(handle, "pending", "recovery_state_unavailable")
+        return self._observe(operation)
 
     def cancel(self, handle: RecoveryHandle, *, caller: CallerContext) -> RecoveryResult:
         operation = self._lookup(handle, caller)
@@ -617,17 +713,20 @@ class OfflineExtractionRecovery:
     def _validate(
         self, operation: _Operation, work: _Work, response: ProviderReply
     ) -> ExtractionReport:
+        verified_blocks = {block.unit_id: block for block in operation.report.evidence.blocks}
+        # The narrowed report describes this work item. The parent retains the source inventory.
         evidence = replace(
             operation.report.evidence,
             status="verified",
-            blocks=tuple(
-                block for block in operation.report.evidence.blocks if block.unit_id in work.units
-            ),
+            blocks=tuple(verified_blocks[key] for key in work.units),
         )
         report = replace(operation.report, request_id=work.work_id, evidence=evidence)
-        return self._validator._evaluate_reply(
+        report = self._validator._evaluate_reply(
             report, response.reply, {key: operation.units[key] for key in work.units}
         )
+        if report.status == "complete_empty":
+            return replace(report, status="work_empty", reason="no_candidates_in_work")
+        return report
 
     def _request(self, operation: _Operation, work: _Work) -> ExtractionRequest:
         return ExtractionRequest(
@@ -650,7 +749,7 @@ class OfflineExtractionRecovery:
 
     @staticmethod
     def _work(handle: RecoveryHandle, units: tuple[str, ...]) -> _Work:
-        return _Work(stable_application_id("m7-work", handle.operation_id, *units), units)
+        return _Work(_work_id(handle, units), units)
 
     def _defer(self, operation: _Operation, due: float, reason: str) -> None:
         if due + self._limits.call_seconds > operation.deadline:
@@ -679,14 +778,17 @@ class OfflineExtractionRecovery:
         operation.status = "partial" if status == "pending" and completed else status
         operation.reason = reason
 
-    def _finish(self, operation: _Operation) -> None:
-        covered = {
+    @staticmethod
+    def _completed_units(operation: _Operation) -> set[str]:
+        return {
             unit
             for result in operation.results
-            if result.report
-            and result.report.status in {"eligible", "complete_empty", "source_only"}
+            if result.report and result.report.status in _FINISHED_WORK
             for unit in result.unit_ids
         }
+
+    def _finish(self, operation: _Operation) -> None:
+        covered = self._completed_units(operation)
         complete = (
             operation.report.evidence.status == "verified" and covered == operation.units.keys()
         )
@@ -701,13 +803,7 @@ class OfflineExtractionRecovery:
             if due is not None
             else None
         )
-        covered = {
-            unit
-            for result in operation.results
-            if result.report
-            and result.report.status in {"eligible", "complete_empty", "source_only"}
-            for unit in result.unit_ids
-        }
+        covered = self._completed_units(operation)
         return RecoveryResult(
             operation.handle,
             operation.status,

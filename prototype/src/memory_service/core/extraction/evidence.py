@@ -13,6 +13,7 @@ from typing import Literal
 from memory_service.core.contracts import (
     CallerContext,
     ContentDigest,
+    IntakeReceipt,
     Locator,
     ProcessingRun,
     ProcessingState,
@@ -30,7 +31,7 @@ from memory_service.core.source_intake import SourceIntakeService
 
 _RESULT_SCHEMA = "m6.parse-result.v1"
 _PARSER_SELECTOR = "m6-locator.v1"
-_EVIDENCE_SELECTOR = "m7-utf8-evidence.v1"
+EVIDENCE_SELECTOR_VERSION = "m7-utf8-evidence.v1"
 _PARSER = ("stdlib-safe-structured-parser", "1.0.0")
 _BOMS = (b"\xef\xbb\xbf", b"\xff\xfe", b"\xfe\xff", b"\x00\x00\xfe\xff")
 _TURN_FIELDS = frozenset({"text", "source_id", "speaker", "recorded_at"})
@@ -50,7 +51,7 @@ class VerifiedText:
     authored_source_id: str | None = field(default=None, repr=False)
     authored_speaker: str | None = field(default=None, repr=False)
     authored_recorded_at: str | None = field(default=None, repr=False)
-    selector_version: str = _EVIDENCE_SELECTOR
+    selector_version: str = EVIDENCE_SELECTOR_VERSION
 
 
 @dataclass(frozen=True)
@@ -101,16 +102,21 @@ class EvidenceVerificationService:
         attempt_number: int = 1,
     ) -> EvidenceVerification:
         receipt = self._intake.read_receipt(caller=caller, intake_id=intake_id, scope_id=scope_id)
+        return self.verify_receipt(caller=caller, receipt=receipt, attempt_number=attempt_number)
+
+    def verify_receipt(
+        self, *, caller: CallerContext, receipt: IntakeReceipt, attempt_number: int = 1
+    ) -> EvidenceVerification:
         parsed = self._parser.parse_accepted_source(
             caller=caller,
             receipt=receipt,
-            scope_id=scope_id,
+            scope_id=receipt.scope_id,
             attempt_number=attempt_number,
         )
         return self._verify_parser_result(
             caller=caller,
             source_id=receipt.source_id,
-            scope_id=scope_id,
+            scope_id=receipt.scope_id,
             parsed=parsed,
         )
 
@@ -228,7 +234,7 @@ def _block_outcome(
             block.selector_version,
             block.locator.kind,
             canonical_json(block.locator.coordinates),
-            _EVIDENCE_SELECTOR,
+            EVIDENCE_SELECTOR_VERSION,
         ),
         block_id=block.block_id,
         evidence=evidence,

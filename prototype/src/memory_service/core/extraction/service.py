@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from graphlib import CycleError, TopologicalSorter
@@ -11,7 +12,7 @@ from typing import Literal
 
 from pydantic import ValidationError
 
-from memory_service.core.contracts import CallerContext, TimePrecision, ValidTime
+from memory_service.core.contracts import CallerContext, IntakeReceipt, TimePrecision, ValidTime
 from memory_service.core.extraction.adapter import (
     AdapterReply,
     ExtractionAdapter,
@@ -57,7 +58,9 @@ from memory_service.core.relation_registry import (
 from memory_service.core.typed_validation import validate_typed_payload
 
 CandidateStatus = Literal["eligible", "pending", "rejected", "source_only"]
-BatchStatus = Literal["eligible", "partial", "pending", "rejected", "source_only", "complete_empty"]
+BatchStatus = Literal[
+    "eligible", "partial", "pending", "rejected", "source_only", "complete_empty", "work_empty"
+]
 
 
 @dataclass(frozen=True)
@@ -92,6 +95,7 @@ class ExtractionReport:
     transport_retries: int = 0
     structural_repairable: bool = False
     outcomes: tuple[CandidateOutcome, ...] = ()
+    recovery_operation_id: str | None = None
 
     @property
     def eligible(self) -> tuple[CandidateOutcome, ...]:
@@ -103,6 +107,12 @@ class _Checked:
     outcome: CandidateOutcome
     support: Support | None = None
     anchor_id: str | None = None
+
+
+@dataclass(frozen=True)
+class BoundCandidateSupport:
+    anchor_id: str | None = None
+    transfer: bool = False
 
 
 class ExtractionService:
@@ -144,7 +154,32 @@ class ExtractionService:
         )
         return self._extract_verified(verified)
 
-    def _extract_verified(self, verified: EvidenceVerification) -> ExtractionReport:
+    def extract_receipt(
+        self,
+        *,
+        caller: CallerContext,
+        receipt: IntakeReceipt,
+        attempt_number: int = 1,
+        before_adapter: Callable[[], None] | None = None,
+    ) -> ExtractionReport:
+        verified = self._evidence.verify_receipt(
+            caller=caller, receipt=receipt, attempt_number=attempt_number
+        )
+        return self._extract_verified(verified, before_adapter=before_adapter)
+
+    def recognizes_direct_report(self, report: ExtractionReport) -> bool:
+        expected, _ = self._prepare_verified(report.evidence)
+        return (
+            report.recovery_operation_id is None
+            and report.request_id == expected.request_id
+            and report.versions == expected.versions
+            and (report.adapter_name, report.adapter_version, report.adapter_model)
+            == (expected.adapter_name, expected.adapter_version, expected.adapter_model)
+        )
+
+    def _extract_verified(
+        self, verified: EvidenceVerification, *, before_adapter: Callable[[], None] | None = None
+    ) -> ExtractionReport:
         report, units = self._prepare_verified(verified)
         if not units:
             return report
@@ -159,6 +194,8 @@ class ExtractionService:
             report.versions,
             self._limits,
         )
+        if before_adapter is not None:
+            before_adapter()
         return self._evaluate_reply(report, self._adapter.extract(request), units)
 
     def _prepare_verified(
@@ -305,6 +342,77 @@ class ExtractionService:
         citations = bind_citations(proposal.evidence, units)
         if citations is None:
             return _Checked(replace(outcome, reason="unverified_candidate_citation"))
+        return self._check_bound(
+            replace(outcome, valid_time=valid_time), payload, citations, units, source_id
+        )
+
+    def revalidate_bound_candidate(
+        self,
+        report: ExtractionReport,
+        outcome: CandidateOutcome,
+        units: dict[str, VerifiedText],
+    ) -> BoundCandidateSupport | None:
+        """Repeat M7's local checks and return support for later dependency validation."""
+        if (
+            report.versions != self._versions
+            or outcome.record_type is None
+            or outcome.payload is None
+        ):
+            return None
+        try:
+            payload = parse_record_payload(
+                outcome.record_type,
+                report.versions.schema,
+                outcome.payload.model_dump(mode="python"),
+            )
+            valid_time = _parse_time(
+                outcome.valid_time.model_dump(mode="json")
+                if outcome.valid_time is not None
+                else None
+            )
+        except (SchemaError, ValidationError):
+            return None
+        if outcome.status == "source_only" and not outcome.citations:
+            clean = report.evidence.status == "source_only" and outcome == CandidateOutcome(
+                None,
+                "source_only",
+                "original_source_preserved",
+                RecordType.GENERIC,
+                GenericRecordPayload(reason=GenericReason.SOURCE_ONLY),
+            )
+            return BoundCandidateSupport() if clean else None
+        if not outcome.citations or valid_time != outcome.valid_time:
+            return None
+        checked = self._check_bound(
+            CandidateOutcome(
+                outcome.candidate_id,
+                "rejected",
+                "invalid_record_schema",
+                outcome.record_type,
+                valid_time=valid_time,
+                interpretation_kind=outcome.interpretation_kind,
+            ),
+            payload,
+            outcome.citations,
+            units,
+            report.evidence.source_id,
+        )
+        if checked.outcome != outcome:
+            return None
+        return BoundCandidateSupport(
+            checked.anchor_id, bool(checked.support and checked.support.transfer)
+        )
+
+    def _check_bound(
+        self,
+        outcome: CandidateOutcome,
+        payload: PayloadModel,
+        citations: tuple[BoundCitation, ...],
+        units: dict[str, VerifiedText],
+        source_id: str,
+    ) -> _Checked:
+        valid_time = outcome.valid_time
+        assert valid_time is not None
         if isinstance(payload, EventPayload):
             citation_ids = {item.citation_id for item in citations}
             if any(
@@ -312,11 +420,13 @@ class ExtractionService:
                 for link in payload.event_relations
                 for ref in link.evidence_refs
             ):
-                return _Checked(replace(outcome, reason="unverified_event_relation_citation"))
+                return _Checked(
+                    replace(outcome, valid_time=None, reason="unverified_event_relation_citation")
+                )
         outcome = replace(
             outcome, status="pending", payload=payload, valid_time=valid_time, citations=citations
         )
-        if proposal.interpretation_kind != "direct":
+        if outcome.interpretation_kind != "direct":
             return _Checked(replace(outcome, reason="derived_interpretation_requires_review"))
         if isinstance(payload, GenericRecordPayload):
             if (

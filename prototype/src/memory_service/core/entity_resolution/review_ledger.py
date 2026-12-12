@@ -11,6 +11,7 @@ from memory_service.core.entity_resolution.identity_evidence import (
     IdentityAnchor,
     MentionReview,
     ReviewRequest,
+    finding_anchors,
 )
 from memory_service.core.entity_resolution.models import Candidate
 from memory_service.core.source_intake import SourceIntakeService
@@ -64,7 +65,6 @@ class OfflineReviewLedger:
         timeout: float,
     ) -> bool:
         candidates = {item.entity.entity_id: item for item in request.candidates}
-        anchors = []
         for finding in findings:
             candidate = candidates.get(finding.entity_id)
             approved = tuple(
@@ -78,17 +78,7 @@ class OfflineReviewLedger:
                 ApprovedFinding(request.generation, request.mention.mention_id, candidate, finding),
             ):
                 return False
-            anchors.extend(
-                anchor
-                for anchor in (
-                    finding.identifier,
-                    finding.alias.anchor if finding.alias else None,
-                    finding.distinguishing,
-                    *finding.contradictions,
-                )
-                if anchor is not None
-            )
-        return self.verify_passages(caller, anchors, timeout=timeout)
+        return self.verify_passages(caller, finding_anchors(findings), timeout=timeout)
 
     def verify_passages(
         self,

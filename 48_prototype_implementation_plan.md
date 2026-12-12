@@ -1,6 +1,6 @@
 # Prototype Implementation Plan
 
-**Status:** M1–M8 have passed closeout within the approved Windows prototype scope. M8 implements scoped candidate search, offline identity decisions, and read-only correction previews. M9 evidence-gated write admission is the next module. M6 parser routes remain provisional. The local health endpoint is the only public prototype API endpoint. Intake, parsing, extraction, candidate search, identity decisions, and correction previews are internal services.
+**Status:** M1–M9 have passed closeout within the approved Windows prototype scope. M9 implements read-only evidence-gated write admission (evidence/authorship/lifecycle gates, bounded semantic snapshot and history proposals, and provisional deterministic shadow-only rubric evaluation). M10 atomic materialization and durable outbox is the next module. M6 parser routes remain provisional. The local health endpoint is the only public prototype API endpoint. Intake, parsing, extraction, candidate search, identity decisions, correction previews, and evidence-gated write admission are internal services. Enforced rubric mode and LLM utility calls remain deferred pending P-15 calibration.
 **Plan date:** 2026-12-02 (Asia/Dhaka)
 **Governing architecture:** [`06_main_architecture.md`](06_main_architecture.md)
 **Detailed handoff:** [`46_prototype_implementation_reference.md`](46_prototype_implementation_reference.md)
@@ -131,7 +131,7 @@ Only when every required check passes and the user has the report does the next 
 
 ## 7. Current implementation module
 
-**M1–M8 have completed verification within the approved Windows prototype scope.** [M8 closeout](docs/implementation/modules/M8-windows-closeout.md) covers scoped candidate generation, offline match/propose-new/unresolved decisions, and read-only split and compensation previews. M9 evidence-gated write admission follows after review of its implementation plan.
+**M1–M9 have completed verification within the approved Windows prototype scope.** [M9 closeout](docs/implementation/modules/M9-windows-closeout.md) and the [M9 implementation report](docs/implementation/modules/M9-evidence-gated-write-admission.md) cover read-only preliminary admission gates, bounded semantic snapshot and history/conflict proposals, and provisional deterministic shadow-only value rubric evaluation with P-14/P-10.1/P-09 shadow-log controls (enforced rubric mode and LLM utility calls remain deferred pending P-15 calibration). M10 atomic materialization and durable outbox follows after review of its implementation plan.
 
 ## 8. Decisions that must be made before dependent code
 
@@ -156,4 +156,4 @@ Any recommendation for these choices will include the simplest compatible option
 
 ---
 
-**Execution status:** The Windows prototype has completed M7 and M8 verification. Broader parser comparisons, adjudication, sealed evaluation, and final routing decisions remain research work. See the [M7 closeout](docs/implementation/modules/M7-windows-offline-closeout.md) and [M8 closeout](docs/implementation/modules/M8-windows-closeout.md) for the tested scope.
+**Execution status:** The Windows prototype has completed M7, M8, and M9 verification. Broader parser comparisons, adjudication, sealed evaluation, and final routing decisions remain research work. See the [M7 closeout](docs/implementation/modules/M7-windows-offline-closeout.md), [M8 closeout](docs/implementation/modules/M8-windows-closeout.md), and [M9 closeout](docs/implementation/modules/M9-windows-closeout.md) for the tested scope.

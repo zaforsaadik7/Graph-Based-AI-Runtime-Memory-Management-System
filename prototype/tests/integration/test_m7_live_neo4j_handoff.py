@@ -53,7 +53,6 @@ def test_m7_handoff_from_live_neo4j_preserves_source_and_stops_before_graph_writ
         tmp_path / "m7-live-source-store",
         repository_root=Path(__file__).parents[3],
     )
-    payload_ref = store.payload_ref(scope, digest)
     calls = []
 
     def offline_candidate(request, context):
@@ -127,10 +126,5 @@ def test_m7_handoff_from_live_neo4j_preserves_source_and_stops_before_graph_writ
                 "MATCH (n:SourceItem {source_id: $source_id, scope_id: $scope}) DELETE n",
                 source_id=source_id,
                 scope=scope,
-                database_=database,
-            )
-            driver.execute_query(
-                "MATCH (n:PayloadLifecycleGuard {payload_ref: $payload_ref}) DELETE n",
-                payload_ref=payload_ref,
                 database_=database,
             )

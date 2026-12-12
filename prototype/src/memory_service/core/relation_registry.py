@@ -55,6 +55,7 @@ class RelationDefinition(ContractModel):
     allowed_target_families: tuple[EndpointFamily, ...] = Field(min_length=1)
     aliases: tuple[NonEmpty, ...] = ()
     symmetric: bool = False
+    single_valued: bool = False
     inverse_predicate_id: NonEmpty | None = None
     allowed_qualifier_kinds: tuple[NonEmpty, ...] = ()
     temporal_behavior: TemporalBehavior

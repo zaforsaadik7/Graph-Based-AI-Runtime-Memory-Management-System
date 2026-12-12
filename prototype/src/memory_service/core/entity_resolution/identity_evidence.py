@@ -1,6 +1,6 @@
 """Trusted offline evidence and the narrower interface for an optional comparator."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -73,6 +73,23 @@ class CandidateEvidence:
     alias: ReviewedAlias | None = None
     distinguishing: IdentityAnchor | None = None
     contradictions: tuple[IdentityAnchor, ...] = ()
+
+
+def finding_anchors(findings: Iterable[CandidateEvidence]) -> tuple[IdentityAnchor, ...]:
+    return tuple(
+        anchor
+        for finding in findings
+        for anchor in (
+            finding.identifier,
+            finding.alias.anchor if finding.alias else None,
+            finding.distinguishing,
+            *finding.contradictions,
+        )
+        if anchor is not None
+    )
+
+
+IdentityReadGuard = Callable[[tuple[str, ...], tuple[IdentityAnchor, ...]], bool]
 
 
 @dataclass(frozen=True)

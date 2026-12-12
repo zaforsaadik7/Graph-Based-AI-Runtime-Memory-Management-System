@@ -373,9 +373,64 @@ def test_empty_reply_does_not_complete_unacknowledged_units(manifest):
 
 def test_all_units_acknowledged_and_partial_source_distinguish_empty_from_complete():
     complete = _start(_recovery(_Script(_response())), _FACT, _PLAN)
-    assert complete.status == "complete" and complete.results[0].report.status == "complete_empty"
+    assert complete.status == "complete" and complete.source_coverage == "complete_empty"
+    assert complete.results[0].report.status == "work_empty"
     partial = _start(_recovery(_Script(_response())), _FACT, status="partial")
     assert partial.status == "partial" and partial.unverified_source_coverage
+    assert partial.source_coverage == "incomplete"
+    assert partial.results[0].report.status == "work_empty"
+
+
+def test_windows_partial_jsonl_work_empty_is_not_a_source_empty_result(pipeline):
+    intake, _ = pipeline
+    receipt = _accept(
+        intake,
+        _turn(_FACT) + b'\n{"text":"escaped\\nassertion"}',
+        filename="recovery-partial-empty.jsonl",
+        media="application/jsonl",
+    )
+    runner = _recovery(_Script(_response()), evidence=_service(intake))
+    result = runner.start(caller=_READ, intake_id=receipt.intake_id, scope_id=_SCOPE)
+    (work,) = result.results
+    assert result.unverified_source_coverage and not result.remaining_units
+    assert result.source_coverage == "incomplete"
+    assert work.report.status == "work_empty" and result.contains_report(work.report)
+    assert work.report.recovery_operation_id == result.handle.operation_id
+
+
+def test_source_coverage_requires_each_expected_work_unit_once():
+    runner = _recovery(
+        _Script(_response(FinishStatus.INCOMPLETE), _response(), _response()),
+        independent=lambda _: frozenset({"u0", "u1"}),
+    )
+    result = _start(runner, _FACT, _PLAN)
+    first, second = result.results
+    assert result.source_coverage == "complete_empty"
+    assert replace(result, results=(first,)).source_coverage == "incomplete"
+    assert replace(result, results=(first, first, second)).source_coverage == "incomplete"
+    mismatched = replace(result, results=(first, replace(second, unit_ids=("foreign",))))
+    assert mismatched.source_coverage == "incomplete"
+    duplicated_inventory = replace(
+        result.handle, evidence_manifest=result.handle.evidence_manifest * 2
+    )
+    assert replace(result, handle=duplicated_inventory).source_coverage == "incomplete"
+
+
+def test_source_only_work_preserves_recovery_completion_but_not_semantic_coverage():
+    generic = _propose("generic", _PLAN, {"reason": "ambiguous_semantics"}, unit_id="u1")
+    result = _start(
+        _recovery(
+            _Script(
+                _response(FinishStatus.INCOMPLETE), _response(), _response(body=_body(generic))
+            ),
+            independent=lambda _: frozenset({"u0", "u1"}),
+        ),
+        _FACT,
+        _PLAN,
+    )
+    assert result.status == "complete" and not result.remaining_units
+    assert [work.report.status for work in result.results] == ["work_empty", "source_only"]
+    assert result.source_coverage == "incomplete"
 
 
 def test_split_resume_preserves_completed_child_and_does_not_duplicate_handoff():
@@ -392,12 +447,18 @@ def test_split_resume_preserves_completed_child_and_does_not_duplicate_handoff()
     runner = _recovery(script, clock=clock, independent=lambda evidence: frozenset({"u0", "u1"}))
     first = _start(runner, _FACT, _PLAN)
     assert first.status == "deferred" and first.remaining_units == ("u1",)
+    assert first.source_coverage == "incomplete"
+    assert runner.observe(first.handle, caller=_READ).attempts == first.attempts
     assert [entry.candidate.record_type.value for entry in first.newly_eligible] == ["fact_claim"]
     replay = runner.resume(first.handle, caller=_READ)
     assert not replay.newly_eligible and replay.deliveries == first.newly_eligible
     clock.now = 6
     resumed = runner.resume(first.handle, caller=_READ)
     assert resumed.status == "complete" and resumed.remaining_units == ()
+    assert resumed.source_coverage == "complete"
+    observed = runner.observe(first.handle, caller=_READ)
+    assert observed.source_coverage == "complete" and not observed.newly_eligible
+    assert observed.contains_report(first.results[0].report)
     assert [entry.candidate.record_type.value for entry in resumed.newly_eligible] == [
         "goal_or_plan"
     ]
@@ -476,10 +537,38 @@ def test_missing_state_binding_expiry_and_revocation_cannot_reset_budget():
     )
     with pytest.raises(IntakeDeniedError):
         runner.resume(deferred.handle, caller=revoked)
+    with pytest.raises(IntakeDeniedError):
+        runner.observe(deferred.handle, caller=revoked)
     clock.now = 31
     expired = runner.resume(deferred.handle, caller=_READ)
     assert expired.terminal and expired.reason == "operation_deadline" and expired.wire_sends == 1
     assert _start(runner, _FACT).attempts == expired.attempts
+
+
+def test_observe_rechecks_delegation_expiry_without_dispatching():
+    clock = _Clock()
+    script = _Script(_response())
+    runner = _recovery(script, clock=clock)
+    principal = _READ.principal.model_copy(
+        update={
+            "delegated_by_principal_id": "issuer:owner",
+            "delegation_id": "test-delegation",
+            "delegation_expires_at": _ORIGIN + timedelta(seconds=1),
+        }
+    )
+    caller = _READ.model_copy(
+        update={
+            "principal": principal,
+            "access": _READ.access.model_copy(update={"principal": principal}),
+        }
+    )
+    evidence = replace(_verified(_FACT), scope_id=_SCOPE)
+    completed = runner._start_verified(evidence, auth=_authorization(caller, _SCOPE), started=0)
+    assert runner.observe(completed.handle, caller=caller).source_coverage == "complete_empty"
+    clock.now = 1
+    with pytest.raises(IntakeDeniedError, match="delegation expired"):
+        runner.observe(completed.handle, caller=caller)
+    assert len(script.calls) == 1
 
 
 def test_shared_capacity_and_cancellation_hold_slot_until_inflight_transport_returns():

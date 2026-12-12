@@ -21,7 +21,7 @@ from memory_service.core.record_schemas import (
 )
 
 
-def _roles(outcome: CandidateOutcome) -> Iterator[tuple[str, object, ValidTime | None]]:
+def candidate_roles(outcome: CandidateOutcome) -> Iterator[tuple[str, object, ValidTime | None]]:
     payload = outcome.payload
     time = outcome.valid_time
     if isinstance(payload, FactClaimPayload):
@@ -105,7 +105,7 @@ def mentions_from_report(report: ExtractionReport) -> Iterator[Mention]:
             and cite.quote == unit.text
         }
         anchor = units[next(iter(anchors))] if len(anchors) == 1 else None
-        for index, (role, value, time) in enumerate(_roles(outcome)):
+        for index, (role, value, time) in enumerate(candidate_roles(outcome)):
             if isinstance(value, EntityMentionValue) and value.entity_id is None:
                 wording = value.text
             elif (

@@ -194,28 +194,50 @@ class SourceIntakeService:
             stream=self.source_store.open(scope_id, source.content_digest.value),
         )
 
+    def read_receipted_source(self, *, caller: CallerContext, receipt: IntakeReceipt) -> SourceRead:
+        """Read the original and bind its immutable metadata to the stored intake receipt."""
+        current = self.read_receipt(
+            caller=caller, intake_id=receipt.intake_id, scope_id=receipt.scope_id
+        )
+        if current != receipt:
+            raise IntakeIntegrityError("intake receipt changed during source readback")
+        source = self.read_source(
+            caller=caller, source_id=receipt.source_id, scope_id=receipt.scope_id
+        )
+        try:
+            _check_receipt_source(receipt, source.item)
+        except IntakeIntegrityError:
+            source.stream.close()
+            raise
+        return source
+
     def _verify_existing_source(self, receipt: IntakeReceipt, *, repository=None) -> None:
         source_repository = repository or self.repository
         source = source_repository.get_source(receipt.source_id, receipt.scope_id)
-        if (
-            source is None
-            or source.source_id != receipt.source_id
-            or source.scope_id != receipt.scope_id
-            or source.content_digest is None
-            or source.content_digest.algorithm != "sha256"
-            or source.payload_ref is None
-        ):
-            raise IntakeIntegrityError("durable intake receipt has no matching source")
-        source_fingerprint = _request_fingerprint(
-            scope_id=source.scope_id,
-            digest=source.content_digest.value,
-            declared_media_type=source.declared_media_type,
-            provenance=source.provenance,
-            source_metadata=source.source_metadata,
-        )
-        if source_fingerprint != receipt.request_fingerprint:
-            raise IntakeIntegrityError("stored source metadata does not match its intake receipt")
-        self.source_store.verify(receipt.scope_id, source.content_digest.value)
+        self.source_store.verify(receipt.scope_id, _check_receipt_source(receipt, source))
+
+
+def _check_receipt_source(receipt: IntakeReceipt, source: SourceItem | None) -> str:
+    if (
+        source is None
+        or source.source_id != receipt.source_id
+        or source.scope_id != receipt.scope_id
+        or source.content_digest is None
+        or source.content_digest.algorithm != "sha256"
+        or source.payload_ref is None
+    ):
+        raise IntakeIntegrityError("durable intake receipt has no matching source")
+    digest = source.content_digest.value
+    source_fingerprint = _request_fingerprint(
+        scope_id=source.scope_id,
+        digest=digest,
+        declared_media_type=source.declared_media_type,
+        provenance=source.provenance,
+        source_metadata=source.source_metadata,
+    )
+    if source_fingerprint != receipt.request_fingerprint:
+        raise IntakeIntegrityError("stored source metadata does not match its intake receipt")
+    return digest
 
 
 def _require_access(caller: CallerContext, operation: Operation, scope_id: str) -> None:
